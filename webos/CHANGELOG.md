@@ -5,6 +5,17 @@ player.smartys.tech (`/download/player_webos`) ausgeliefert; Paketkennung seit
 1.5.55x `com.smartys.tech`. Ältere Einträge stehen im Forum-Thread
 https://forum.smartys.tech/d/6.
 
+## 1.5.80 — 06.12.2026
+
+- **EPG-Lücken bei einzelnen Sendern geschlossen:** Das Panel-EPG wird nicht mehr
+  nur bei einem komplett leeren Provider-EPG geladen, sondern ergänzt immer alle
+  fehlenden Sender. Vorhandene Provider-Daten behalten Vorrang; ein Panel-Fehler
+  löscht keine bereits geladenen Daten.
+- Regressionstest mit echter Panel-Datei für 19 gemeldete Sender, darunter VOX,
+  VOXup, sixx, 3sat, arte, Kabel Eins Classics, HGTV, Sky-Sender, ProSieben MAXX,
+  DMAX, KiKA, Syfy, Deluxe Musik, E! Entertainment und n-tv.
+- Alias **Deluxe Musik → Deluxe Music** für die abweichende Panel-Schreibweise.
+
 ## 1.5.78 — 05.12.2026
 
 - **Senderliste Layout:** Abstand zwischen Senderlogo und Kanalname vergrößert

@@ -2,26 +2,31 @@
 
 Detaillierte Versionlog je Plattform in den Unterordnern.
 
-## Aktuelle Versionen (Stand 06.12.2026)
+## Aktuelle Versionen (Stand 06.12.2026 — alle Plattformen auf gemeinsamen Stand gebracht)
 
 | Plattform | Version | Details |
 |-----------|---------|---------|
-| LG webOS | 1.5.78 | [webos/CHANGELOG.md](webos/CHANGELOG.md) |
-| Samsung Tizen | 1.5.203 | [tizen/CHANGELOG.md](tizen/CHANGELOG.md) |
-| Android TV / FireTV | 0.8.52 | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
-| Desktop | — | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
-| iOS | — Beta | [ios/CHANGELOG.md](ios/CHANGELOG.md) |
+| Linux Desktop (deb/rpm) | **2.4.2** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
+| Windows Desktop (.msi) | **2.4.2** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
+| LG webOS | **1.5.80** | [webos/CHANGELOG.md](webos/CHANGELOG.md) |
+| Samsung Tizen | **1.5.207** | [tizen/CHANGELOG.md](tizen/CHANGELOG.md) |
+| Android TV / FireTV | **0.8.53** (Build 72) | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
+| Enigma2 (Sat/Box, SF8008, VU+) | **0.5.16** | [enigma2/CHANGELOG.md](enigma2/CHANGELOG.md) |
+| iOS | private Beta | [ios/CHANGELOG.md](ios/CHANGELOG.md) |
+| Android Handy | in Portierung | [Issue #1](https://github.com/smartonaut/smartys-player/issues/1) |
 
-## Meilensteine (kurze Zusammfassung)
+## 06.12.2026 — Gemeinsamer Stand (heutiges Update)
 
-- **1.5.x (webOS/Tizen)**: Reife webOS/Tizen-App mit EPG-Fallback, Multilingual, Kamera-Wall, Demo-Modus
-- **0.8.x (FireTV)**: Raster-Modus, MENU-Taste, Netflix-Vorschau, Mini-Vorschau
-- **Desktop**: VLC-Ersatz in Arbeit, lokale Wiedergabe + IPTV
-- **iOS**: Private Beta (SwiftUI + AVPlayer)
-- **Android Phone**: Portierung in Vorbereitung
+Alle Plattformen wurden heute auf einen Funktionsstand gebracht:
 
-## Verlinkung
+- **Panel-EPG-Fallback überall:** Fehlende Sender einzelner Provider werden aus `panel.smartys.tech/epg/DE.xml` ergänzt (VOX, sixx, 3sat, arte etc.) — auch wenn der Provider selbst EPG liefert; Provider-Daten behalten Vorrang
+- **EPG-Backup-Kette:** Provider-EPG → Panel-XML → Rytec (Enigma2), streamend geparst ohne RAM-Blowup
+- **Desktop-Engine-Separation:** Linux-Pakete nur noch Linux-libVLC/libmpv, Windows-MSI nur Windows-Binaries (keine Fremd-Binaries mehr mitgeschleppt)
+- **Enigma2-Infobar wie webOS/Tizen:** Senderlogo links, Uhrzeit/OSD-Auflösung, EPG + ProgressBar, Auto-Hide 5 s
+- **Cache leeren** (Enigma2): Neuer Einstiegspunkt „Cache & Logos leeren"
 
-Ältere Versionelog-Einträge stehen im Forum-Thread:
-- forum.smartys.tech/d/6 (webOS-Detaillog)
+Detail je Plattform in den Unterordner-Changelogs.
 
+## Ältere Versionen
+
+Je Plattform in den Unterordnern — jeweils neueste Einträge oben.

@@ -3,21 +3,15 @@
 Alle Fassungen im Überblick, neueste oben. Jede Fassung ist als `.wgt` auf
 player.smartys.tech (`/download/player_tizen`) ausgeliefert.
 
-## 1.5.203 — 05.12.2026
+## 1.5.207 — 06.12.2026
 
-- **Beschreibung zu (fast) jedem Film**: der Anbieter liefert bei den meisten
-  Titeln keinen Plot. Das Panel-Backend (`/api/v1/meta/search`) holt jetzt TMDB
-  auf Deutsch (Standardtext) und OMDb/IMDb als zweite Quelle; serverseitig 7 Tage
-  gecacht, in der App zusätzlich pro Titel im `localStorage` (max. 300).
-  Release-Namen werden vorher gesäubert (`Film.Name.GERMAN.2023.1080p.WEB-DL` →
-  `Film Name`).
-- **Kein QR-Code mehr** für IMDb/Filmstarts: die Knöpfe heißen **„Beschreibung"**
-  (Standard, TMDB deutsch) und **„IMDb"** (Note, Stimmen, Metascore, FSK,
-  Laufzeit, Regie, Besetzung) und schalten die Quelle direkt im Detail um.
-  Der gerade aktive Knopf ist hervorgehoben.
-- Info-Chips (Note, Genres, Laufzeit) werden aus den Metadaten gefüllt, wenn der
-  Anbieter keine liefert; Backdrop kommt von TMDB.
-- Versionsstand im Paket: `config.xml` 1.5.203 = `js/app.js` `APP_VERSION` 1.5.203
+- **EPG-Lücken bei einzelnen Sendern geschlossen:** Provider-Daten und Panel-EPG
+  werden zusammengeführt; das Panel ergänzt fehlende Sender, ohne vorhandene
+  Provider-Daten zu ersetzen. Ein Panel-Fehler löscht das Provider-EPG nicht.
+- Eine ungültige Provider-EPG-ID blockiert nicht mehr die Namenszuordnung;
+  Aliasse wie Sky Cinema Premieren → Sky Cinema Premiere gelten auch hier.
+- Regressionstest mit echter Panel-Datei für 19 gemeldete Standardsender.
+- Alias **Deluxe Musik → Deluxe Music**; E! Entertainment und n-tv ebenfalls belegt.
 
 ## 1.5.202 — 04.12.2026
 
