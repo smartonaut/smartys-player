@@ -1,65 +1,70 @@
 # Smartys Player
 
-[![Platforms](https://img.shields.io/badge/platforms-webOS%20%7C%20Tizen%20%7C%20FireTV%20%7C%20Desktop-blue.svg)](#plattformen)
+[![Website](https://img.shields.io/badge/Website-player.smartys.tech-gold)](https://player.smartys.tech/)
+[![Wiki](https://img.shields.io/badge/Dokumentation-Wiki-blue)](https://github.com/smartonaut/smartys-player/wiki)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-Mediaplayer für alle Geräte: **Live-TV, Filme, Serien, EPG und lokale Wiedergabe** — vom Smart-TV bis zum Desktop. Desktop-Version soll den **VLC ersetzen**.
+**IPTV und Medienwiedergabe auf Smart-TV, Fire TV, Desktop und mobilen Geräten.** Live-TV, Filme, Serien, XMLTV-EPG, Senderlogos, Favoriten und ein legaler Demo-Modus mit fiktiven Inhalten.
 
-> Screenshots stammen ausschließlich aus dem **Demo-Modus** mit fiktiven Inhalten.
+> Smartys Player ist ein **Player**, kein TV-Anbieter. Es werden keine Senderabos, Zugangsdaten oder Pay-TV-Lines mitgeliefert. Eigene Inhalte kommen aus deinen eigenen, rechtmäßig bezogenen Playlists.
 
-## Plattformen
+## Downloads
 
-| Plattform | Status | Download |
-|-----------|--------|----------|
-| LG webOS | produktiv | [Releases](https://github.com/smartonaut/smartys-player/releases) |
-| Samsung Tizen | produktiv | [Releases](https://github.com/smartonaut/smartys-player/releases) |
-| Android TV / FireTV | produktiv | [Releases](https://github.com/smartonaut/smartys-player/releases) |
-| Desktop (Win/Mac/Linux) | in Entwicklung | [Releases](https://github.com/smartonaut/smartys-player/releases) |
-| Android Handy (in Arbeit) | Beta | [Releases](https://github.com/smartonaut/smartys-player/releases) |
-| iOS | private Beta | — |
+| Plattform | Aktuelle Paketversion | Download |
+|---|---:|---|
+| Windows 10/11 x64 | **2.4.2** | [MSI](https://github.com/smartonaut/smartys-iptv-desktop/releases/download/v2.4.2/SmartysIPTV-2.4.2.msi) |
+| Linux Debian/Ubuntu x64 | **2.4.2** | [DEB](https://github.com/smartonaut/smartys-iptv-desktop/releases/download/v2.4.2/smartysiptv_2.4.2-1_amd64.deb) |
+| Linux Fedora/RHEL/openSUSE x64 | **2.4.2** | [RPM](https://github.com/smartonaut/smartys-iptv-desktop/releases/download/v2.4.2/smartysiptv-2.4.2-1.x86_64.rpm) |
+| Android TV / Fire TV | **0.8.53**, Build 72 | [APK](https://player.smartys.tech/download/player) |
+| LG webOS | **1.5.80** | [IPK](https://player.smartys.tech/download/player_webos) |
+| Samsung Tizen | **1.5.207** | [WGT](https://player.smartys.tech/download/player_tizen) |
+| Enigma2 | **0.5.16** | [Downloadbereich](https://player.smartys.tech/#enigma2) |
+| Android Smartphone | **0.8.10** | [APK](https://player.smartys.tech/download/player_handy) |
+| iPhone / iPad | Alpha | [IPA und Sideloading-Hinweise](https://github.com/smartonaut/smartys-player/wiki/Installation-Mobile) |
 
-## Features
+Die Nummern sind **echte Paketversionen**, nicht eine künstlich vereinheitlichte Marketingnummer. Der gemeinsame Funktionsstand und die Änderungen stehen im **[Changelog](CHANGELOG.md)**.
 
-**Live-TV & IPTV:**
-- Live-TV & EPG (XMLTV, Fallback-Logik)
-- Epginfo mit Sendezeit, Fortschritt, Videoformat
-- Letzter Sender beim Zurückkehren aus Stream
+## Schnellstart
 
-**Medien:**
-- VOD: Filme & Serien mit Cover, Beschreibung, Trailer
-- Desktop: lokale Dateien & Playlists (VLC-Ersatz)
+1. **[Installationsübersicht im Wiki](https://github.com/smartonaut/smartys-player/wiki/Installation)** öffnen.
+2. Paket für das eigene Gerät installieren.
+3. Zum Testen den **[Demo-Modus](https://github.com/smartonaut/smartys-player/wiki/Demo-Modus)** verwenden **oder** das Gerät über das [Smartys Panel](https://panel.smartys.tech/) mit einer eigenen Playlist koppeln.
+4. Hilfe steht in **[FAQ](https://github.com/smartonaut/smartys-player/wiki/FAQ)**, **[EPG-Anleitung](https://github.com/smartonaut/smartys-player/wiki/EPG)** und im **[Forum](https://forum.smartys.tech/)**.
 
-**Bedienung:**
-- Favoriten & Merkliste
-- Demo-Modus ohne echtes Backend
-- Mehrsprachige Oberfläche
+## Funktionen
+
+- **Live-TV:** Senderliste, Nummern-Direktwahl, Senderlogos, OSD mit Jetzt/Danach und Fortschritt.
+- **EPG:** Provider-XMLTV plus ergänzendes Panel, Namens-/Alias-Zuordnung und plattformspezifische Caches.
+- **Medien:** Filme und Serien mit Cover, Details, Suche, Favoriten und Merkliste.
+- **Bedienung:** Fernbedienungs-Fokus auf TV-Geräten, Touch-Layout auf Mobilgeräten, Desktop-Bedienung unter Windows/Linux.
+- **Transparenz:** Demo-Modus mit fiktiven Inhalten; keine privaten Lines in den öffentlichen Repositories.
 
 ## Projektstruktur
 
-```
+```text
 smartys-player/
-├── webos/           # LG webOS App (JavaScript)
-├── tizen/           # Samsung Tizen App (JavaScript)
-├── firetv/          # Android TV / Fire TV (Kotlin, ExoPlayer)
-├── desktop/         # Desktop (Kotlin, Compose)
-├── android-phone/   # Android Phone (in Arbeit)
-├── ios/             # iOS (SwiftUI, private Beta)
-├── backend/         # Backend für Metadaten
+├── webos/           # LG webOS
+├── tizen/           # Samsung Tizen
+├── firetv/          # Android TV / Fire TV
+├── desktop/         # Windows und Linux (Kotlin, Compose)
+├── android-phone/   # Android Smartphone
+├── ios/             # iOS (SwiftUI)
+├── enigma2/         # Enigma2-Plugin
+├── backend/         # Metadaten- und Projekt-Backend
 ├── website/         # player.smartys.tech
-├── shared/          # Gemeinsame Logik
-├── docs/            # Dokumentation
-├── demo/            # Demo-Daten
-├── marketing/       # Screenshots, Marketing
-└── sketchcs/        # Design-Sketches
+├── shared/          # Gemeinsame Spezifikationen/Logik
+├── demo/            # Fiktive Demo-Daten
+├── marketing/       # Demo-Screenshots und Video-Material
+└── docs/            # Dokumentation und Wiki-Quellen
 ```
 
-## Installation
+## Entwicklung und Mitwirken
 
-Siehe [docs/INSTALL-*.md](docs/) — pro Plattform.
+- **[Builds, Tests und CI](https://github.com/smartonaut/smartys-player/wiki/Development)**
+- **[Issues und Fehlerberichte](https://github.com/smartonaut/smartys-player/issues)**
+- **[Projektbeschreibung und Linkmaterial](https://github.com/smartonaut/smartys-player/wiki/Projekt-und-Material)**
 
-## Demo-Modus
-
-Für Tests ohne eigenes Abo: Einstellungen → **Demo-Modus aktivieren**. Alle Features mit fiktiven Inhalten.
+Bitte keine Zugangsdaten, privaten Provider-Adressen, realen Gerätekennungen oder Signaturdateien in Commits und Issues. Öffentlich gehören nur Clean-Code, Demo-Modus und eindeutig lokale Dummy-Daten ins Repository.
 
 ## Lizenz
 
