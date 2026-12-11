@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.5.32 — 10.12.2026
+
+- **EPG-Cache 24 h → 3 h** plus `refresh_if_stale()`: beim Öffnen der Senderliste wird
+  bei Überschreitung der TTL im Hintergrund nachgeladen (ProSieben Maxx zeigte abends
+  noch den Vormittags-Stand).
+
+## 0.5.30 / 0.5.31 — 10.12.2026
+
+- **Standbild im Vollbild-Player behoben:** die Live-Vorschau hält den
+  exteplayer3-Decoder; vor dem Vollbild wird der Vorschau-Service gestoppt und der
+  Decoder per `playService(None)` zurückgesetzt. Beim Beenden holt die App den
+  vorherigen Sender zurück.
+
+## 0.5.27 / 0.5.28 — 10.12.2026
+
+- **Traceback-Logging** nach `/home/root/logs/smarty_debug.log`.
+
+## 0.5.26 — 10.12.2026
+
+- **Update-Falle:** `plugin.py` leert beim Öffnen den Modul-Cache, damit nach einem
+  `opkg install` nicht der alte Python-Code weiterläuft.
+
+## 0.5.25 — 10.12.2026
+
+- **EXIT fragt nach** und stoppt laufende Streams (kein Rest-Stream).
+
+## 0.5.21 – 0.5.24 / 0.5.29 — 10.12.2026
+
+- **Live-TV-Senderliste wieder stabil:** `cannot unpack non-iterable NoneType`
+  (epgbackup liefert bei fehlender Quelle `None`) und `list indices must be integers
+  or slices, not str` (alter Listen-Cache mit `live_streams` als Liste) sind
+  abgefangen; `Channellist._fetch()` gibt immer ein Tupel zurück, `list_cache_put`
+  erzwingt das dict-Schema.
+- **0.5.22 — Statuszeile:** LAN-IP, WAN-IP und App-Version zusammen im Footer.
+
+## 0.5.17 – 0.5.20 — 09.12.2026
+
+- **0.5.17 — Live-TV-Crash gefixt:** Backend-Fehlerantworten kommen als HTTP 200 mit
+  `{"error": …, "status": false}`; das Objekt landete in der Kategorie-Sortierung
+  (`'str' object has no attribute 'get'`). `api.py` wirft jetzt `ApiError`, der
+  Kategorie-Screen zeigt einen Fehlereintrag.
+- **0.5.18 — Line-Verbindungstest** in den Einstellungen plus verständliche
+  Fehlermeldungen (Provider-Block statt Hoster-Fachtext, Netzfehler getrennt).
+- **0.5.19 — Last-Good-Liste** je Line (Kategorien und Inhalte) in
+  `/etc/enigma2/.smartysiptv-listcache.json`; bei Backend-Fehlern läuft die letzte gute
+  Liste, Statuszeile mit Zeitstempel.
+- **0.5.20 — Einstellungen zeigen LAN-IP und externe IP** (WAN non-blocking per Thread
+  und eTimer-Poll, OK lädt neu).
+
 ## 0.5.16 — 06.12.2026
 
 - **Infobar wie webOS/Tizen:** halbtransparentes dunkelblaues OSD über die

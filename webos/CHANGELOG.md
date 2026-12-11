@@ -5,6 +5,21 @@ player.smartys.tech (`/download/player_webos`) ausgeliefert; Paketkennung seit
 1.5.55x `com.smartys.tech`. Ältere Einträge stehen im Forum-Thread
 https://forum.smartys.tech/d/6.
 
+## 1.5.82 — 09.12.2026
+
+- **EPG für Sky Cinema Premieren +24:** Die Line schreibt „SKY CINEMA PREMIERE +24 4K“,
+  das Panel führt den Sender als „Sky Cinema Premieren +24“ — ein Alias schließt die
+  Brücke (72 Programmeinträge).
+- „No Data“-Platzhalter der Panel-Quelle (52 Kanäle) werden beim Parsen verworfen;
+  das OSD zeigt ehrlich „Kein EPG“ statt eines leeren Platzhalters.
+
+## 1.5.81 — 09.12.2026
+
+- **EPG für Sky Bundesliga 1–10 und Pro7Sat.1 UHD:** Die Line schreibt
+  „SKY BUNDESLIGA n (UHD) [EVENTS-ONLY]“, das Panel-EPG führt „Sky Sport Bundesliga n“;
+  11 Alias-Einträge schließen die Brücke — auch Bundesliga 4K und die
+  Events-only-Varianten 2–10.
+
 ## 1.5.80 — 06.12.2026
 
 - **EPG-Lücken bei einzelnen Sendern geschlossen:** Das Panel-EPG wird nicht mehr

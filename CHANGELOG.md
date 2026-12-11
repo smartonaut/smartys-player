@@ -2,7 +2,7 @@
 
 Detaillierte Versionlog je Plattform in den Unterordnern.
 
-## Aktuelle Versionen (Stand 10.12.2026)
+## Aktuelle Versionen (Stand 11.12.2026)
 
 | Plattform | Version | Details |
 |-----------|---------|---------|
@@ -10,10 +10,22 @@ Detaillierte Versionlog je Plattform in den Unterordnern.
 | Windows Desktop (.msi) | **2.4.2** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
 | LG webOS | **1.5.82** | [webos/CHANGELOG.md](webos/CHANGELOG.md) |
 | Samsung Tizen | **1.5.207** | [tizen/CHANGELOG.md](tizen/CHANGELOG.md) |
-| Android TV / FireTV | **0.8.54** (Build 73) | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
+| Android TV / FireTV | **0.8.55** (Build 74) | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
 | Enigma2 (Sat/Box, SF8008, VU+) | **0.5.32** | [enigma2/CHANGELOG.md](enigma2/CHANGELOG.md) |
 | iOS | private Beta | [ios/CHANGELOG.md](ios/CHANGELOG.md) |
 | Android Handy | in Portierung | [Issue #1](https://github.com/smartonaut/smartys-player/issues/1) |
+
+## 11.12.2026 — Android-OSD: tickende EPG-Zeile, frische Daten, volle Breite
+
+**Android 0.8.55 (Build 74)**
+
+- **EPG-Zeile im OSD tickt wieder:** Zeile, Balken und Uhr wurden nur einmal pro
+  Kanalbeitritt berechnet und froren danach ein — nach Stunden auf einem Sender
+  zeigte das OSD noch die Sendung von oben. Alle 15 Sekunden wird jetzt neu
+  gerechnet, solange das OSD offen ist.
+- **OSD-Aufruf prüft die EPG-Frische:** Sind die Daten älter als 2 Stunden oder
+  läuft gerade „keine“ Sendung, stößt OK eine Nachladung an (5-Minuten-Drossel).
+- **OSD über die volle Breite**, Uhrzeit fett rechts neben dem Kanalnamen.
 
 ## 10.12.2026 — Enigma2 am Gerät stabilisiert, Android Line-Dialog
 

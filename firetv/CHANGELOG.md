@@ -3,6 +3,25 @@
 Neueste Aenderungen oben. Versionen ohne eigenen Eintrag waren Zwischenbauten
 derselben Aenderungen (Versionsbump waehrend der Diagnose am Geraet).
 
+## 0.8.55 (Build 74) — 11.12.2026
+
+- **EPG-Zeile im OSD tickt wieder:** Die Zeile (laufende Sendung, Balken, Uhr)
+  wurde nur EINMAL pro Kanalbeitritt berechnet und fror danach ein — wer stundenlang
+  auf dem Sender blieb und dann OK drückte, sah noch die Sendung von oben. Alle 15
+  Sekunden rechnet das OSD jetzt Zeile, Balken und Uhrzeit neu, solange es offen ist.
+- **OSD-Aufruf prüft die EPG-Frische:** Sind die Daten älter als 2 Stunden oder läuft
+  für den Kanal gerade „keine“ Sendung, stößt der OK-Aufruf eine Nachladung an
+  (5 Minuten Drossel, im Hintergrund). Bei Fehlschlag bleibt der Datenstand unangetastet.
+- **OSD über die volle Breite:** statt 520-dp-Kasten unten links ein Balken über die
+  ganze Bildschirmbreite im gleichen Stil.
+- **Uhrzeit fett rechts** neben dem Kanalnamen.
+
+## 0.8.54 (Build 73) — 10.12.2026
+
+- **Line-Dialog scrollbar:** Bei 9+ Lines wurde im „Line für Profil“-Dialog der Inhalt
+  höher als der Screen; die Lines ab dem 6. Eintrag blieben unsichtbar. Das
+  Dialog-Column hat jetzt `verticalScroll` — alle Lines sind per Fernbedienung erreichbar.
+
 ## 0.8.53 (Build 72) — 06.12.2026
 
 - **Panel-EPG ergänzt einzelne Provider-Lücken:** `panel.smartys.tech/epg/DE.xml`
