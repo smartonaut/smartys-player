@@ -1,53 +1,157 @@
 # Changelog
 
+## [0.5.37] — 12.12.2026
+
+### Paket
+- Die Paket-Beschreibung nennt jetzt die Lizenz des Plugins (MIT). Am Verhalten des Plugins ändert sich nichts.
+
+## [0.5.36] — 12.12.2026
+
+### Sprachen
+- **Die Texte folgen der Sprache des Receivers.** Kein Bildschirmtext steht mehr fest im Code; alle laufen über eine Übersetzungsstelle des Plugins. Deutsch bleibt die Grundfassung. Mitgeliefert werden außerdem Englisch, Spanisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch, Türkisch, Ukrainisch und Arabisch. Fehlt ein Text in der eingestellten Sprache, erscheint die englische Fassung.
+- **Gruppenliste:** Beim Verschieben von Gruppen wird die Kopfzeile der Favoriten jetzt unabhängig von der Sprache erkannt.
+
+### Entwicklung
+- Bei jedem Bauen und jedem Übertragen in das Repository wird geprüft, ob jeder Text eine englische Fassung hat (`tools/i18n.py`). Eine neue Sprache ist eine Textdatei unter `plugin/locale/<Sprache>/`.
+
+## [0.5.35] — 12.12.2026
+
+### Code-Review vor der Vorstellung beim openATV-Team
+Der Code wurde mit den Prüfregeln der openATV-Plugin-Repos durchgesehen und bereinigt. Ruff meldet keinen Befund mehr, Pylint 8,2 von 10 (vorher 7,9). Jede Änderung ist mit Logiktests auf der Box belegt (Python 3.14).
+
+### Behobene Fehler
+- **Suche:** Ein Sender aus der Trefferliste ließ sich nicht starten, statt des Players gab es einen Abbruch.
+- **Sendergruppen:** Reagiert die Line nicht, erschien statt der gespeicherten Gruppenliste eine Fehlermeldung.
+- **Senderliste:** Die Zeile „Jetzt / Danach“ unter der Liste blieb dauerhaft leer. Sie zeigt jetzt die laufende und die folgende Sendung.
+- **EPG-Übersicht:** Nachträglich geladene Sender blieben ohne Programm.
+- **EPG-Zeiten:** Zeiten aus der freien EPG-Quelle lagen eine Stunde daneben. Der Zwischenspeicher baut sich innerhalb von drei Stunden neu auf.
+- **Player:** Der Verbindungswächter lief nach dem Verlassen weiter und konnte den zuletzt gespielten Sender noch einmal starten.
+- **Filme und Serien:** Cover wurden beim Blättern sofort geladen und hielten die Bedienung an. Sie kommen jetzt im Hintergrund.
+- **Timeshift:** Der Zwischenspeicher bleibt nach dem Verlassen nicht mehr dauerhaft auf der Platte.
+- **Trailer, Suche, Einstellungen, Line-Eingabe:** Abfragen liefen nach dem Verlassen des Bildschirms weiter.
+
+### Sicherer
+- **Handy-Eingabe:** Die Adresse trägt jetzt ein Zugangswort, das nur auf dem Fernseher steht. Ohne das Wort antwortet der Server nicht, zu lange Eingaben werden abgewiesen.
+- **Verschlüsselte Verbindung:** Das Zertifikat der Line wird geprüft. Hat dein Anbieter ein eigenes Zertifikat, in den Einstellungen „Zertifikatsprüfung bei HTTPS-Lines“ ausschalten. Lines mit unverschlüsselter Adresse (`http://`) sind unverändert.
+- **Einstellungsdatei:** Beim Speichern wird erst nebenan geschrieben und dann ersetzt. Bricht das Schreiben ab, bleibt die alte Datei unversehrt. Eine beschädigte Datei bleibt unter `.defekt` erhalten, statt still ersetzt zu werden.
+- **Diagnose-Ausgabe:** Es gibt eine zentrale Schreibstelle statt fester Dateipfade an fünf Stellen.
+
+### Entwicklung
+- Die Prüfdateien der openATV-Plugin-Repos (Ruff und Pylint) liegen im Repository und laufen bei jedem Übertragen automatisch.
+- Die README beschreibt jetzt Einrichtung, Funktionen und Netzverbindungen.
+
+## 0.5.34 — 12.12.2026
+
+### Fix (Box .4 — Standbild nach Player-Ende, Rückschalten weiterhin aus)
+- **Sender-Merkung vorgezogen:** Der 0.5.33-Fix las `currentlyPlayingServiceReference` zwar korrekt (Property statt Methode), doch im Screen-`__init__` liefert sie zu diesem Build mitunter `None` — zu dem Zeitpunkt ist der TV-Dienst „nicht mehr aktuell". Dadurch blieb `prev` `None` und beim Beenden lief nur `stopService()` (Standbild bleibt). Jetzt wird der vorherige DVB-Kanal **so früh wie möglich** gemerkt — in `plugin.main()`, *vor* dem Öffnen des Hauptmenü-Screens — und in `mainmenu._VORGER_SERVICE` abgelegt. Das Hauptmenü nutzt diesen Wert zuerst und greift nur auf die eigene Abfrage zurück, wenn er fehlt/leer ist.
+- **Diagnose:** `plugin.main` loggt den früh gemerkten Sender samt `getCurrentService()` nach `/home/root/logs/smarty_debug.log`.
+
+## 0.5.33 — 12.12.2026
+
+### Fixes (Box .4 — Standbild nach Player-Ende, kein Rückschalten auf den vorherigen Sender)
+- **Rück-Channel funktioniert jetzt wirklich:** Die in 0.5.30 eingeführte Funktion „vorherigen Sender merken und beim App-Exit zurückholen" lief seitdem nie — auf openATV 8.1 ist `currentlyPlayingServiceReference` eine *Property* (keine Methode), der Code rief sie aber mit `()` auf. Das warf eine Exception, der gemerkte Sender blieb `None`, und beim Beenden wurde nur `stopService()` statt des Rückschaltens ausgeführt. Jetzt wird der Property-Wert korrekt gelesen (mit `callable()`-Fallback für Methods-Builds).
+- **Decoder-Reset beim Exit (Standbild weg):** Nach Ende des Gstreamer-Players verharrt der Kernel-Decoder im `VIDEO_FREEZE`-Zustand (letztes IPTV-Bild = Standbild). Ein nacktes `stopService()` gibt den Decoder nicht frei. Beim Exit wird nun derselbe bewährte Decoder-Reset wie im Vorschau-Pfad (0.5.31) ausgeführt: erst `playService(leere Referenz)` (Decoder wird neu angworfen, `VIDEO_PLAY` statt `FREEZE`), dann `playService(vorheriger Sender)` zurück auf den DVB-Kanal.
+- **Diagnose:** Exit-Pfad und Sender-Merkung loggen jetzt nach `/home/root/logs/smarty_debug.log` (was gemerkt wurde, ob Decoder-Reset und Zap liefen) — der Enigma2-Stdout wird sonst nirgends geloggt.
+
 ## 0.5.32 — 10.12.2026
 
-- **EPG-Cache 24 h → 3 h** plus `refresh_if_stale()`: beim Öffnen der Senderliste wird
-  bei Überschreitung der TTL im Hintergrund nachgeladen (ProSieben Maxx zeigte abends
-  noch den Vormittags-Stand).
+### Fix (EPG passt nicht — veralteter Panel-EPG-Cache)
+- **CACHE_TTL von 24 h auf 3 h reduziert.** Gemessener Fall: ProSieben Maxx lieferte abends noch den Vormittags-Stand (Storage Wars statt Zeichentrick), weil der Sender sein Programm nach der Mittags-EPG-Erzeugung umgebaut hatte — der Cache lief aber weiter.
+- **refresh_if_stale():** Beim Öffnen der Senderliste prüft das Plugin das Cache-Alter und lädt bei Überschreitung der TTL im Hintergrund frisch (Anzeige blockiert nicht, der alte Index bleibt bis zum fertigen Reload sichtbar).
 
-## 0.5.30 / 0.5.31 — 10.12.2026
 
-- **Standbild im Vollbild-Player behoben:** die Live-Vorschau hält den
-  exteplayer3-Decoder; vor dem Vollbild wird der Vorschau-Service gestoppt und der
-  Decoder per `playService(None)` zurückgesetzt. Beim Beenden holt die App den
-  vorherigen Sender zurück.
+## 0.5.31 — 10.12.2026
 
-## 0.5.27 / 0.5.28 — 10.12.2026
+### Fix (Box .54 — Standbild im Vollbild)
+- **Kernel-Decoder-Reset:** Vor dem Öffnen des Vollbild-Players wird der Service-Reset über playService(None) ausgeführt. Der Kernel schaltet damit den Decoder komplett ab (VIDEO_FREEZE → Video-Stop), danach startet der Vollbild-Service eine neue Decode-Session — statt im Standbild zu hängen.
 
-- **Traceback-Logging** nach `/home/root/logs/smarty_debug.log`.
+
+## 0.5.30 — 10.12.2026
+
+### Fixes (Box .54 — Live-TV läuft dort)
+- **Vollbild-Standbild gefixt:** Die Live-Vorschau hält den exteplayer3-Decoder-Prozess. Vor dem Öffnen des Vollbild-Players wird der Vorschau-Service sauber gestoppt und der Player leicht verzögert (400 ms) gestartet, damit der Decoder frei ist — Videobild läuft wieder.
+- **App-Exit → Rück-Channel:** Der TV-Sender, der vor dem Player-Start lief, wird gemerkt und beim Beenden der App automatisch zurückgeholt (statt schwarz zu bleiben).
+
+
+## 0.5.29 — 10.12.2026
+
+### Fix (KRITISCH, Live-TV-Senderliste)
+- **"list indices must be integers or slices, not str" ENDGÜLTIG gefixt (Messung auf der Test-Box im Buero):** In der Cache-Datei `.smartysiptv-listcache.json` lag `live_streams` als *Liste* statt *dict* (Altbestand). Jeder Aufruf von `list_cache_put("live_streams", streams, category_id)` — also das Öffnen einer Sendergruppe — knallte bei `entry[key][str(sub)] = data`. Fix: `list_cache_put` erzwingt beim Sub-Key das dict-Schema; ungültige Altbestände werden sauber überschrieben.
+
+
+## 0.5.28 — 10.12.2026
+
+### Debug
+- **Traceback in Datei:** Fehler der Senderliste/Kategorien schreiben jetzt in `/home/root/logs/smarty_debug.log` (stdout der Enigma2-Instanz wird beim Live-Betrieb sonst nirgends geloggt).
+
+
+## 0.5.27 — 10.12.2026
+
+### Debug
+- **Traceback-Logging** in Live-TV-Senderliste und Kategorien (screens_base, channellist, categories) — Fehler beim Laden schreiben jetzt den vollen Python-Traceback in den Enigma2-Log, damit die exakte Zeile lokalisiert werden kann.
+
 
 ## 0.5.26 — 10.12.2026
 
-- **Update-Falle:** `plugin.py` leert beim Öffnen den Modul-Cache, damit nach einem
-  `opkg install` nicht der alte Python-Code weiterläuft.
+### Fix (Wichtig für Updates)
+- **"Alte Version" beim Wiederoeffnen gefixt:** Enigma2 hält Python-Module im Speicher — nach einem Plugin-Update startete beim Wiederoeffnen der alte Code statt der installierten Version (ohne GUI-Neustart). `plugin.py` leert jetzt beim Öffnen den Modul-Cache des Plugin-Packs, so dass immer die installierte Version geladen wird.
+
 
 ## 0.5.25 — 10.12.2026
 
-- **EXIT fragt nach** und stoppt laufende Streams (kein Rest-Stream).
+### Neu
+- **EXIT-Abfrage im Hauptmenü:** Beim Drücken der EXIT-Taste fragt der Player jetzt "Willst du den Player wirklich beenden?" (Ja/Nein). Bei "Ja" werden alle laufenden Streams gestoppt und die App sauber beendet — kein Rest-Stream im Hintergrund.
 
-## 0.5.21 – 0.5.24 / 0.5.29 — 10.12.2026
 
-- **Live-TV-Senderliste wieder stabil:** `cannot unpack non-iterable NoneType`
-  (epgbackup liefert bei fehlender Quelle `None`) und `list indices must be integers
-  or slices, not str` (alter Listen-Cache mit `live_streams` als Liste) sind
-  abgefangen; `Channellist._fetch()` gibt immer ein Tupel zurück, `list_cache_put`
-  erzwingt das dict-Schema.
-- **0.5.22 — Statuszeile:** LAN-IP, WAN-IP und App-Version zusammen im Footer.
+## 0.5.24 — 10.12.2026
 
-## 0.5.17 – 0.5.20 — 09.12.2026
+### Bugfix (KRITISCH, betrifft Boxen mit altem Cache)
+- **"list indices must be integers or slices, not str" beim Öffnen der Senderliste gefixt:** Die Last-Good-Cache-Datei (`.smartysiptv-listcache.json`) kann durch eine Vorab-Version ein *Liste* statt eines *Dicts* enthalten. `_list_cache_all()` validiert jetzt das Datei-Schema: nicht-Dict-Inhalte werden ignoriert, der Cache baut sich sauber neu auf.
+- Betroffene Boxen (z.B. die Test-Box im Buero) laden Live-TV wieder normal.
 
-- **0.5.17 — Live-TV-Crash gefixt:** Backend-Fehlerantworten kommen als HTTP 200 mit
-  `{"error": …, "status": false}`; das Objekt landete in der Kategorie-Sortierung
-  (`'str' object has no attribute 'get'`). `api.py` wirft jetzt `ApiError`, der
-  Kategorie-Screen zeigt einen Fehlereintrag.
-- **0.5.18 — Line-Verbindungstest** in den Einstellungen plus verständliche
-  Fehlermeldungen (Provider-Block statt Hoster-Fachtext, Netzfehler getrennt).
-- **0.5.19 — Last-Good-Liste** je Line (Kategorien und Inhalte) in
-  `/etc/enigma2/.smartysiptv-listcache.json`; bei Backend-Fehlern läuft die letzte gute
-  Liste, Statuszeile mit Zeitstempel.
-- **0.5.20 — Einstellungen zeigen LAN-IP und externe IP** (WAN non-blocking per Thread
-  und eTimer-Poll, OK lädt neu).
+
+## 0.5.23 — 10.12.2026
+
+### Bugfix (KRITISCH)
+- **Live-TV-Senderliste komplett gefixt:** Beim Öffnen einer Kategorie-Gruppe gab `Channellist._fetch()` im Fehlerfall ein einzelnes `None` (blankes `return`) zurück, statt `(items, status)`. Das löste beim Destrukturieren `cannot unpack non-iterable NoneType object` aus. Die Methode gibt jetzt garantiert immer ein Tupel zurück.
+
+
+## 0.5.22 — 10.12.2026
+
+### Neu
+- **Einstellungen → Footer:** LAN-IP, WAN-IP und App-Version sind jetzt zusammen in der Statuszeile (Footer) — der doppelte Listen-Eintrag ist raus.
+
+### Bugfix
+- **Live-TV "cannot unpack non-iterable NoneType object" gefixt:** Die Selektions-Entpackungen in `search.py` (und `channellist.py`) sind jetzt defensive gegen leere Einträge (None statt Tupel).
+
+
+## 0.5.21 — 10.12.2026
+
+### Bugfix
+- **Live-TV-Crash "cannot unpack non-iterable NoneType object" gefixt:** `epgbackup.lookup()` kann bei fehlender Quelle `None` zurückgeben statt des erwarteten `(now, next)`-Tupels; `streamplayer.py` prüft jetzt das Ergebnis, bevor es destrukturiert wird.
+
+## 0.5.20 — 09.12.2026
+
+### Neu
+- **Einstellungen → IPs:** zeigt jetzt **LAN-IP** (Interface mit Default-Route) und **Externe IP (WAN)** — die externe lädt non-blocking im Hintergrund (Thread + eTimer-Poll), OK auf der Zeile lädt sie neu. Grundlage für Fern-Fernwartung und Diagnose.
+
+## 0.5.19 — 09.12.2026
+
+### Neu
+- **Last-Good-Liste:** jede einmal sauber geladene Senderliste (Kategorien von Live TV, Filme, Serien sowie die Inhalte je Kategorie) wird dauerhaft in `/etc/enigma2/.smartysiptv-listcache.json` gespeichert — je Line-Account getrennt (Liste teilen sich Lines desselben Hosters nicht: jede Line hat ihre eigene Kopie).
+- Bei Backend-Fehlern (Gate, Database-Error) nutzt die App automatisch die letzte gute Liste und zeigt in der Statuszeile "Backend blockt — Liste aus lokalem Speicher (Zeitstempel)". Der Stream selbst läuft dann direkt über die Origin-IP (siehe `/etc/hosts`-Trick).
+- Filme- und Serien-Screens brechen nicht mehr mit Fehler-Eintrag, sondern zeigen leer weiter, bis der Backend wieder liefert.
+
+## 0.5.18 — 09.12.2026
+
+### Neu
+- **"Line aktualisieren" in den Einstellungen:** testet die Line-Verbindung (Auth der ersten Line) und zeigt das Ergebnis in der Statuszeile.
+- **Verständliche Fehlermeldungen statt Hoster-Fachtext:** Backend-Fehler wie "There is an Database Error" werden jetzt als "Line konnte nicht geladen werden — wahrscheinlicher Provider-Block" gemeldet; abgewiesene Zugänge (407/512/884) als "Line-Zugang abgelehnt (HTTP ...) — wahrscheinlicher Provider-Block"; Netzprobleme als "Line nicht erreichbar — prüfe Internet oder Server".
+
+## 0.5.17 — 09.12.2026
+
+### Neu
+- **Live-TV-Crash bei Gate-/Backend-Fehlern gefixt:** Fehlschlagende Line-APIs antworten mit HTTP 200 und dem Objekt `{"error": ..., "status": false}` statt einer Liste; das Objekt landete in der Kategorie-Sortierung und riss Enigma2 mit (`'str' object has no attribute 'get'`, Crash beim Öffnen von Live-TV). `api.py` erkennt solche Antworten jetzt und wirft `ApiError`; der Kategorie-Screen zeigt stattdessen einen Fehlereintrag in der Liste.
 
 ## 0.5.16 — 06.12.2026
 
