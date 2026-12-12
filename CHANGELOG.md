@@ -2,18 +2,66 @@
 
 Detaillierte Versionlog je Plattform in den Unterordnern.
 
-## Aktuelle Versionen (Stand 11.12.2026)
+## Aktuelle Versionen (Stand 12.12.2026)
 
 | Plattform | Version | Details |
 |-----------|---------|---------|
 | Linux Desktop (deb/rpm) | **2.4.2** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
 | Windows Desktop (.msi) | **2.4.2** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
-| LG webOS | **1.5.82** | [webos/CHANGELOG.md](webos/CHANGELOG.md) |
+| LG webOS | **1.5.91** | [webos/CHANGELOG.md](webos/CHANGELOG.md) |
 | Samsung Tizen | **1.5.207** | [tizen/CHANGELOG.md](tizen/CHANGELOG.md) |
 | Android TV / FireTV | **0.8.55** (Build 74) | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
-| Enigma2 (Sat/Box, SF8008, VU+) | **0.5.32** | [enigma2/CHANGELOG.md](enigma2/CHANGELOG.md) |
+| Enigma2 (Sat/Box, SF8008, VU+) | **0.5.38** | [enigma2/CHANGELOG.md](enigma2/CHANGELOG.md) |
 | iOS | private Beta | [ios/CHANGELOG.md](ios/CHANGELOG.md) |
 | Android Handy | in Portierung | [Issue #1](https://github.com/smartonaut/smartys-player/issues/1) |
+
+## 12.12.2026 — webOS: EPG-Cache und EPG-JSON; Enigma2: Senderliste mit Programm-Karte
+
+**webOS 1.5.83 – 1.5.91** (jede Zwischenversion gebaut, .ipk auf player.smartys.tech)
+
+- **1.5.91 — EPG sofort bei jedem Start:** Das Kanal-Raster-Fenster liegt im
+  IndexedDB. Der 30-MB-Abgleich laeuft nur noch einmal pro Stunde still im
+  Hintergrund; vorher wurde bei JEDEM Start neu geladen (10-20 s Wartezeit).
+- **1.5.89/1.5.90 — EPG vom eigenen Panel als JSON** (`panel.smartys.tech/epg/DE.json`):
+  kein 37-MB-XML-Download und kein XML-Parsen mehr; die klassische Kette
+  (Anbieter-XMLTV -> Panel-XML) bleibt als Rueckfall. Nachzug auf beiden
+  Startwegen, In-Flight-Schutz gegen Doppel-Loads.
+- **1.5.88 — kein Fernbedienungs-Stillstand beim EPG-Start:** Faellt das
+  Worker-Skript aus (webOS 26 / Chrome 132 laedt file://-Worker teils nicht),
+  springt die App sofort auf den klassischen Weg um; Warn-Timer 60 s -> 8 s,
+  tote XHR 10-12 s statt 30-45 s.
+- **1.5.87 — randloses Layout:** Overscan-Padding (12 px oben/unten, 24 px
+  links/rechts) entfernt, Player und Menues laufen full-bleed.
+- **1.5.85/1.5.86 — Textgroesse A+/A-** in den Einstellungen (Root-Zoom
+  90-130 %, persistiert), 4K-Layout-Korrektur per `viewport width=1920`,
+  Scroll-Hotfix (Ansicht springt beim Zoom nicht mehr nach oben).
+- **1.5.83/1.5.84:** EPG-Raster-Fenster im IndexedDB, Ladeversuche fuer Cover
+  wiederholen sich einmalig (4K-Screen, viele Kacheln).
+
+**Enigma2 0.5.33 – 0.5.38** (jede Zwischenversion auf der Vu+ Duo4K gebaut)
+
+- **0.5.38 — Senderliste mit Programm-Karte:** Senderlogo, laufender Titel,
+  Laufzeitbalken und Danach-Titel stehen in einer Karte unter dem
+  Vorschaufenster; ohne Vorschaufenster bleibt die Programmzeile unter der
+  Liste. Senderlogos passen sich ihrem Platz an und laufen nicht mehr unter
+  die Schrift; nachgeladene Logos erscheinen von selbst (kein Logo des
+  vorigen Senders mehr), andere Bildformate werden angezeigt; OSD-Logo hat
+  links mehr Platz.
+- **0.5.36 — Texte in der Sprache des Receivers:** saemtliche Bildschirmtexte
+  ueber eine Uebersetzungsstelle; mitgeliefert DE, EN, ES, FR, IT, NL, PL, PT,
+  TR, UK, AR; Rueckfall auf Englisch. `tools/i18n.py` prueft bei jedem Build
+  und jedem Push, dass jeder Text eine englische Fassung hat.
+- **0.5.35 — Code-Review mit den openATV-Regeln:** Ruff ohne Befund, Pylint
+  8,2/10; neun Fehler behoben (Suche, Sendergruppen, "Jetzt/Danach",
+  EPG-Uebersicht, EPG-Zeiten eine Stunde daneben, Cover blockierten die
+  Bedienung, Verbindungs-Waechter lief nach dem Verlassen weiter), Handy-
+  Eingabe per Zugangswort gesichert, Zertifikatspruefung fuer HTTPS-Lines,
+  atomares Schreiben der Einstellungsdatei.
+- **0.5.33/0.5.34 — Rueckschalten auf den vorherigen Sender:** `currentlyPlayingServiceReference`
+  ist auf openATV 8.1 eine Property (wurde mit `()` aufgerufen -> Exception),
+  Sender wird jetzt frueh in `plugin.main()` gemerkt; beim Exit Decoder-Reset
+  (`playService(leere Referenz)`) vor dem Re-Zap gegen das Standbild.
+- **0.5.37:** Paket-Beschreibung nennt die Lizenz (MIT).
 
 ## 11.12.2026 — Android-OSD: tickende EPG-Zeile, frische Daten, volle Breite
 
