@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.40] — 13.12.2026
+
+### Programm (EPG)
+- „Jetzt“ und „Danach“ richten sich immer nach der aktuellen Uhrzeit. Bleibt die Senderliste länger offen, wechselt die Anzeige von selbst, sobald eine Sendung zu Ende ist.
+- Für manche Sender liegen zwei Zeitpläne vor. Es gilt jetzt der eine, der mit dem laufenden Programm übereinstimmt. Dadurch passen Titel und Zeiten wieder zur Uhr.
+
+## [0.5.39] — 13.12.2026
+
+### Programm (EPG)
+- Das Programm erscheint sofort: Senderliste und Einblendung lesen es aus dem gespeicherten Programmstand der Box und warten nicht mehr auf eine Abfrage. Quelle ist der EPG-Dienst von Smartys. Die Anbieter-Line wird nur noch gefragt, wenn ein Sender dort fehlt oder der Server nicht erreichbar ist.
+- Der gespeicherte Programmstand wird im Hintergrund alle 30 Minuten auf einen neueren Stand geprüft und bei Bedarf frisch geladen. Der alte Stand bleibt dabei bis zum Abschluss sichtbar.
+
 ## [0.5.38] — 12.12.2026
 
 ### Senderliste
