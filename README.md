@@ -16,9 +16,9 @@
 | Linux Debian/Ubuntu x64 | **2.4.2** | [DEB](https://github.com/smartonaut/smartys-iptv-desktop/releases/download/v2.4.2/smartysiptv_2.4.2-1_amd64.deb) |
 | Linux Fedora/RHEL/openSUSE x64 | **2.4.2** | [RPM](https://github.com/smartonaut/smartys-iptv-desktop/releases/download/v2.4.2/smartysiptv-2.4.2-1.x86_64.rpm) |
 | Android TV / Fire TV | **0.8.56**, Build 75 | [APK](https://player.smartys.tech/download/player) |
-| LG webOS | **1.5.93** | [IPK](https://player.smartys.tech/download/player_webos) |
+| LG webOS | **1.5.96** | [IPK](https://player.smartys.tech/download/player_webos) |
 | Samsung Tizen | **1.5.207** | [WGT](https://player.smartys.tech/download/player_tizen) |
-| Enigma2 | **0.5.16** | [Downloadbereich](https://player.smartys.tech/#enigma2) |
+| Enigma2 | **0.5.44** | [Downloadbereich](https://player.smartys.tech/#enigma2) |
 | Android Smartphone | **0.8.10** | [APK](https://player.smartys.tech/download/player_handy) |
 | iPhone / iPad | Alpha | [IPA und Sideloading-Hinweise](https://github.com/smartonaut/smartys-player/wiki/Installation-Mobile) |
 

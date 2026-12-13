@@ -8,13 +8,24 @@ Detaillierte Versionlog je Plattform in den Unterordnern.
 |-----------|---------|---------|
 | Linux Desktop (deb/rpm) | **2.4.2** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
 | Windows Desktop (.msi) | **2.4.2** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
-| LG webOS | **1.5.96** im Quellbaum, **1.5.93** ausgeliefert | [webos/CHANGELOG.md](webos/CHANGELOG.md) |
+| LG webOS | **1.5.96** ausgeliefert (Nacht 13./14.12.) | [webos/CHANGELOG.md](webos/CHANGELOG.md) |
 | Samsung Tizen | **1.5.207** | [tizen/CHANGELOG.md](tizen/CHANGELOG.md) |
 | Android TV / FireTV | **0.8.56** (Build 75) | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
 | Enigma2 (Sat/Box, SF8008, VU+) | **0.5.44** | [enigma2/CHANGELOG.md](enigma2/CHANGELOG.md) |
 | iOS | private Beta | [ios/CHANGELOG.md](ios/CHANGELOG.md) |
 | Android Handy | **0.8.10** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
 | Fire TV Lite (alte Sticks) | **0.1.19** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
+
+## 13.12.2026 (Nacht) — webOS 1.5.96 ausgeliefert, Enigma2-Registry korrigiert
+
+- **LG webOS 1.5.96** ist ausgeliefert (IPK 683.586 B, MD5 `bc94fa31…`):
+  Startblockade am 4K-OLED per A/B-Messung auf die Zusatzfelder der
+  App-Beschreibung zurueckgefuehrt (System-Splash lag ~56 s ueber der App);
+  `appinfo.json` auf das Kern-Minimum reduziert, Start wieder ~1,5 s.
+- **Enigma2 0.5.44**: Registry-Eintrag `apps.json` trug noch `version: 0.5.38`
+  bei Datei `…_0.5.44_all.ipk` — auf 0.5.44 korrigiert.
+- Website und Installationsseite auf 1.5.96/683 KB, Versionsverlauf ergaenzt
+  (webOS 1.5.96, Enigma2 0.5.44).
 
 ## 13.12.2026 — Quell-Sync: alle Plattformbaeume auf dem ausgelieferten Stand
 
@@ -25,7 +36,7 @@ spiegeln sie die Quelle auf RAIDEN:
 - **firetv/** = Android-Repo, tv-Flavor **0.8.56 (Build 75)**, handy 0.8.10, lite 0.1.19
   (Kopfzeile oben links — Zurueck-Knopf + Sender-/Filmtitel blenden mit dem OSD).
 - **webos/** = webOS-Quellbaum **1.5.96** (1.5.92/1.5.93 Start-Blockade behoben,
-  1.5.91 EPG-Cache; ausgeliefert ist 1.5.93).
+  1.5.91 EPG-Cache; seit der Nacht 13./14.12. ist 1.5.96 ausgeliefert).
 - **tizen/** = Tizen-Quellbaum **1.5.207**.
 - **enigma2/** = Enigma2-Quellbaum **0.5.44** (vorher nur Changelog und README).
 - Nicht mitkopiert: Build-Ergebnisse (APK/IPK/WGT/deb/rpm/MSI), `build/`,
