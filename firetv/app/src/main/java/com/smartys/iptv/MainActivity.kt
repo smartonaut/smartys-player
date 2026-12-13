@@ -703,6 +703,45 @@ fun MainTabs(current: String, onChange: (String) -> Unit) {
     }
 }
 
+/* 0.8.56: Kopfzeile oben links — Verhalten aus webOS 1.5.66 uebernommen:
+   Zurueck-Knopf UND Anzeige (Sender beim Live-TV, Filmtitel beim VOD)
+   erscheinen und verschwinden GEMEINSAM mit dem OSD. Ohne OSD bleibt oben
+   nur das Bild. */
+@Composable
+fun PlayerTopBar(
+    titel: String,
+    sichtbar: Boolean,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (!sichtbar) return
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color(0xCC000000), Color(0x00000000))
+                )
+            )
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TextButton(onClick = onBack) {
+            Text(
+                "← Zurück", color = Color.White, fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Spacer(Modifier.width(6.dp))
+        Text(
+            titel,
+            color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
 @Composable
 fun VodPlayerScreen(
     vod: VodPlayback,
@@ -718,6 +757,8 @@ fun VodPlayerScreen(
 ) {
     var showOsd by remember { mutableStateOf(false) }
     var osdMsg by remember { mutableStateOf("") }
+    /* 0.8.56: Fokus-Zielscheibe der Player-Flaeche (siehe Auto-Hide unten). */
+    val rootFr = remember { FocusRequester() }
     var textureView by remember { mutableStateOf<android.view.TextureView?>(null) }
     var fullscreen by remember { mutableStateOf(false) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -749,6 +790,11 @@ fun VodPlayerScreen(
         if (showOsd) {
             kotlinx.coroutines.delay(2500)
             showOsd = false
+            /* 0.8.56: Die Kopfzeile verschwindet gerade mit dem OSD. sass der
+               Fokus auf ihrem Zurueck-Knopf, wandert er jetzt zurueck auf die
+               Player-Flaeche — sonst faengt nach dem Ausblenden keine Taste
+               (Zurueck, OK, Spulen) mehr ein. */
+            try { rootFr.requestFocus() } catch (e: IllegalStateException) { }
         }
     }
 
@@ -795,6 +841,7 @@ fun VodPlayerScreen(
             .fillMaxSize()
             .background(Color.Black)
             .focusable()
+            .focusRequester(rootFr)
             .onPreviewKeyEvent { keyEvent ->
                 if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (keyEvent.key) {
@@ -898,9 +945,14 @@ fun VodPlayerScreen(
                 modifier = Modifier.fillMaxSize()
             )
         }
-        TextButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).padding(16.dp)) {
-            Text("← ${vod.title}", color = Color.White, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+        /* 0.8.56: Kopfzeile oben links — nur zusammen mit dem OSD sichtbar
+           (vorher ein dauerhafter Knopf mit Filmtitel). */
+        PlayerTopBar(
+            titel = vod.title,
+            sichtbar = showOsd,
+            onBack = onBack,
+            modifier = Modifier.align(Alignment.TopStart)
+        )
         if (showOsd) {
             Column(
                 Modifier
@@ -1327,6 +1379,10 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onSwitchProfile: () -
                 BtnSmall("Profil wechseln (alle Profile)") { onSwitchProfile() }
 
                 // Auswahl: welche Line (Panel-Provider) gehoert zu diesem Profil?
+                // 0.8.54: Jede Line ist benennbar (✎) — eigene Namen statt der
+                // nackten Xtream-Codes.
+                var renameLineKey by remember { mutableStateOf<String?>(null) }
+                var renameLineText by remember { mutableStateOf("") }
                 lineDialogFor?.let { prof ->
                     AlertDialog(
                         onDismissRequest = { lineDialogFor = null },
@@ -1335,7 +1391,14 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onSwitchProfile: () -
                                 color = Color(0xFFE8EEFC), fontSize = 18.sp)
                         },
                         text = {
-                            Column {
+                            // 0.8.54: Mit 9+ Lines war der Dialog-Inhalt hoeher als
+                            // der Screen und ohne Modifier nicht scrollbar — auf dem
+                            // Fire-TV blieben die Lines ab dem 6. Eintrag unsichtbar.
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState())
+                            ) {
                                 Text("Welche Line aus dem Panel nutzt dieses Profil?",
                                     color = Color(0xFF8FA3C8), fontSize = 13.sp)
                                 Spacer(Modifier.height(10.dp))
@@ -1345,18 +1408,62 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onSwitchProfile: () -
                                     lineDialogFor = null
                                 }
                                 Spacer(Modifier.height(6.dp))
-                                availableLines.forEach { (idx, label) ->
-                                    BtnSmall(label, selected = vm.lineLabelFor(prof.id) == label) {
-                                        vm.setProfileLine(prof.id, idx)
-                                        lineDialogFor = null
+                                vm.lineEntries().forEach { (idx, label, key) ->
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        BtnSmall(label,
+                                            selected = vm.lineLabelFor(prof.id) == label) {
+                                            vm.setProfileLine(prof.id, idx)
+                                            lineDialogFor = null
+                                        }
+                                        Spacer(Modifier.height(6.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        BtnSmall("✎",
+                                            selected = false) {
+                                            renameLineKey = key
+                                            renameLineText = vm.lineLabelAt(idx)
+                                        }
                                     }
                                     Spacer(Modifier.height(6.dp))
                                 }
+                                Text(
+                                    "✎ = Line umbenennen (eigener Name statt der Xtream-Kennung).",
+                                    color = Color(0xFF6B7A99), fontSize = 11.sp
+                                )
                             }
                         },
                         confirmButton = {
                             TextButton(onClick = { lineDialogFor = null }) {
                                 Text("Fertig", color = Color(0xFFFFC94D), fontSize = 15.sp)
+                            }
+                        },
+                        containerColor = Color(0xFF10141F)
+                    )
+                }
+                // 0.8.54: Line-Benennungsdialog (eigener Name).
+                if (renameLineKey != null) {
+                    AlertDialog(
+                        onDismissRequest = { renameLineKey = null },
+                        title = {
+                            Text("Line umbenennen",
+                                color = Color(0xFFE8EEFC), fontSize = 18.sp)
+                        },
+                        text = {
+                            OutlinedTextField(
+                                value = renameLineText,
+                                onValueChange = { renameLineText = it },
+                                singleLine = true,
+                                label = { Text("Name der Line (leer = Standard)", fontSize = 12.sp) }
+                            )
+                        },
+                        confirmButton = {
+                            Button(onClick = {
+                                vm.setLineName(renameLineKey ?: "", renameLineText)
+                                renameLineKey = null
+                            }) { Text("Speichern", fontSize = 12.sp) }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { renameLineKey = null }) {
+                                Text("Abbrechen", color = Color(0xFF8FA3C8), fontSize = 13.sp)
                             }
                         },
                         containerColor = Color(0xFF10141F)
@@ -1372,7 +1479,9 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onSwitchProfile: () -
                 var urlDialog by remember { mutableStateOf(false) }
                 Text(
                     "Programmdaten für \"Jetzt/Danach\" und Aufnahmen. Antippen schaltet eine Quelle ein oder aus; " +
-                        "abgeschaltete Quellen werden nicht geladen.",
+                        "abgeschaltete Quellen werden nicht geladen. Das Panel-Backup " +
+                        "(panel.smartys.tech/epg/DE.xml) wird immer zusätzlich geladen und ergänzt nur " +
+                        "Sender, die der Anbieter auslässt.",
                     color = Color(0xFF8FA3C8), fontSize = 12.sp
                 )
                 Spacer(Modifier.height(8.dp))
@@ -1381,7 +1490,7 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onSwitchProfile: () -
                     vm.setzeEpgAuswahl(auswahl, urlText)
                 }
                 Spacer(Modifier.height(6.dp))
-                BtnSmall("Eigener Link (Panel / Rytec)", selected = auswahl.eigenerLink) {
+                BtnSmall("Eigener Link (optional)", selected = auswahl.eigenerLink) {
                     auswahl = auswahl.copy(eigenerLink = !auswahl.eigenerLink)
                     vm.setzeEpgAuswahl(auswahl, urlText)
                 }
@@ -2666,7 +2775,10 @@ fun ChannelRow(
 
     // XMLTV-EPG: jetzt/danach aus dem In-Memory-Index (sofort da nach dem Laden)
     val xmltvReady = vm.xmltvReady.value
-    val epgText = remember(channel.streamId, xmltvReady) {
+    // epgVersion: nach dem Panel-Backup erneut aufloesen (Sender, die der
+    // Anbieter auslaesst, bekommen ihren EPG erst danach).
+    val epgVersion = vm.epgVersion.value
+    val epgText = remember(channel.streamId, epgVersion) {
         val (cur, next) = vm.nowNext(channel)
         when {
             cur != null -> "${XmltvEpg.hhmm(cur.start)}  ${cur.title}" +
@@ -2756,8 +2868,35 @@ fun PlayerScreen(
     var volOverlay by remember { mutableStateOf(-1f) }
     var volShownAt by remember { mutableStateOf(0L) }
     var showReplay by remember { mutableStateOf(false) }
-    val xmltvReady = vm.xmltvReady.value
-    val epgInfo = remember(channel.streamId, xmltvReady) { vm.nowNext(channel) }
+    /* 0.8.55: OSD-Takt. Die EPG-Zeile wurde nur EINMAL pro Kanalbeitritt
+       berechnet und frierte danach ein — wer stundenlang auf dem Sender blieb,
+       sah beim OSD-Aufruf noch die Sendung von oben. Der 15-Sekunden-Takt
+       treibt Zeile, Balken und Uhr neu, solange das OSD offen ist. */
+    var osdTick by remember { mutableStateOf(0L) }
+    LaunchedEffect(showOverlay, channel.streamId) {
+        if (!showOverlay) return@LaunchedEffect
+        while (true) {
+            osdTick = System.currentTimeMillis()
+            kotlinx.coroutines.delay(15_000)
+        }
+    }
+    val epgInfo = remember(channel.streamId, vm.epgVersion.value, osdTick) { vm.nowNext(channel) }
+
+    /* 0.8.55: OSD-Aufruf prueft die EPG-Frische und stoesst beim Bedarf eine
+       Nachladung an (5 Minuten Drosselt, laeuft im Hintergrund). Daten stehen
+       schon korrekt da? Wird nur die Zeile neu geloest — wie oben. */
+    var letzteAutoEpg by remember { mutableStateOf(0L) }
+    LaunchedEffect(showOverlay, channel.streamId) {
+        if (!showOverlay) return@LaunchedEffect
+        val jetzt = System.currentTimeMillis()
+        val alt = XmltvEpg.lastRefreshMs == 0L || jetzt - XmltvEpg.lastRefreshMs > 2 * 3600_000L
+        val (curEpg, _) = vm.nowNext(channel)
+        val luecke = curEpg == null || (curEpg.stop in 1..jetzt)
+        if ((alt || luecke) && !vm.epgBusy.value && jetzt - letzteAutoEpg > 5 * 60_000L) {
+            letzteAutoEpg = jetzt
+            vm.loadXmltvEpg()
+        }
+    }
 
     // ---- Aufnahme (Menu-Taste) ----
     val appCtx = androidx.compose.ui.platform.LocalContext.current
@@ -2890,16 +3029,17 @@ fun PlayerScreen(
 
         // OSD (002-Stil: Logo + Fortschrittsbalken)
         if (showOverlay) {
+            /* 0.8.55: OSD unten ueber die GANZE Breite (gleicher Stil, nur
+               breiter — kein 520dp-Kasten mehr). Obere Ecken gerundet. */
             Column(
                 Modifier
                     .align(Alignment.BottomStart)
-                    .padding(28.dp)
-                    .width(520.dp)
+                    .fillMaxWidth()
                     .background(
                         androidx.compose.ui.graphics.Color(0x660B0E14),
-                        MaterialTheme.shapes.large
+                        RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
                     )
-                    .padding(horizontal = 24.dp, vertical = 18.dp)
+                    .padding(horizontal = 28.dp, vertical = 18.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AsyncImage(
@@ -2913,8 +3053,7 @@ fun PlayerScreen(
                     )
                     Spacer(Modifier.width(20.dp))
                     Column {
-                        Row(verticalAlignment = Alignment.Bottom) {
-                            Text(XmltvEpg.cleanDisplayTitle(channel.name), color = Color(0xFFE8EEFC), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.Bottom) {                            Text(XmltvEpg.cleanDisplayTitle(channel.name), color = Color(0xFFE8EEFC), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                             if (recording) {
                                 Spacer(Modifier.width(14.dp))
                                 Text(
@@ -2941,10 +3080,17 @@ fun PlayerScreen(
                             color = Color(0xFF6B7A99), fontSize = 13.sp
                         )
                     }
+                    /* 0.8.55: Aktuelle Uhrzeit rechts im OSD */
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        XmltvEpg.hhmm(if (osdTick > 0L) osdTick else System.currentTimeMillis()),
+                        color = Color(0xFFE8EEFC), fontSize = 20.sp, fontWeight = FontWeight.Bold
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
                 epgInfo.first?.let { cur ->
-                    val prog = remember(cur.start, cur.stop) {
+                    /* 0.8.55: ohne remember — der Takt (osdTick) laedt neu auf. */
+                    val prog = run {
                         val s = cur.start; val e = cur.stop
                         val now = System.currentTimeMillis()
                         when {
@@ -3017,11 +3163,16 @@ fun PlayerScreen(
                     }
                 }
             }
-            TextButton(
-                onClick = onBack,
-                modifier = Modifier.align(Alignment.TopEnd).padding(24.dp)
-            ) { Text("← Zurück", color = Color.White) }
         }
+
+        /* 0.8.56: Kopfzeile oben links (webOS 1.5.66) — Zurueck-Knopf UND
+           Sendername erscheinen und verschwinden GEMEINSAM mit dem OSD. */
+        PlayerTopBar(
+            titel = XmltvEpg.cleanDisplayTitle(channel.name),
+            sichtbar = showOverlay,
+            onBack = onBack,
+            modifier = Modifier.align(Alignment.TopStart)
+        )
 
         // ---- Lautstaerke-Anzeige ----
         // Die alte Fire-TV-Fernbedienung hat keine Volume-Tasten; im Player

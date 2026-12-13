@@ -19,7 +19,10 @@ self.onmessage = function (e) {
 
     var xhr = new XMLHttpRequest();
     xhr.open("GET", d.url, true);
-    xhr.timeout = 45000;
+    /* 1.5.88: kurzere Fehlversuche — ein toter Anbieter-XHR soll den EPG-Start
+       nicht bis zu 45 s blockieren; das Panel-EPG (das immer mitkommt) ist
+       schneller da. */
+    xhr.timeout = 10000;
     xhr.onload = function () {
         if (xhr.status !== 200) { self.postMessage({ error: "HTTP " + xhr.status }); return; }
         try {
@@ -90,10 +93,16 @@ function parseXmltv(xml, von, bis) {
         if (start > bis) continue;
         var body = m[2];
         var tm = body.match(/<title[^>]*>([\s\S]*?)<\/title>/);
+        var titel = htmlDecode(tm ? tm[1].trim() : "");
+        /* 1.5.82: free-epg fuehrt 52 Kanaele (u. a. Sky Cinema Premieren +24)
+           nur mit "No Data"-Platzhaltern — diese Eintraege sind kein
+           Programm und werden gefiltert, sonst zeigt das EPG-Raster
+           Stundenummer-Blöcke mit "No Data". */
+        if (titel === "No Data") continue;
         var ch = chm[1];
         var arr = byId[ch];
         if (!arr) { arr = byId[ch] = []; keys.push(ch); }
-        arr.push([start, stop, htmlDecode(tm ? tm[1].trim() : "")]);
+        arr.push([start, stop, titel]);
     }
 
     /* Kanaltabelle: display-name -> id (Zuordnung fuer Sender ohne epg_channel_id) */

@@ -3,24 +3,46 @@
 Neueste Aenderungen oben. Versionen ohne eigenen Eintrag waren Zwischenbauten
 derselben Aenderungen (Versionsbump waehrend der Diagnose am Geraet).
 
+## 0.8.56 (Build 75) — 13.12.2026
+
+- **Kopfzeile oben links wie auf webOS:** Zurück-Knopf und Anzeige (Sendername
+  beim Live-TV, Filmtitel beim Film) stehen jetzt oben links und werden
+  GLEICHZEITIG mit dem OSD ein- und ausgeblendet. Ohne OSD ist oben nur noch
+  das Bild zu sehen — vorher stand der Titelknopf im Film-Player dauerhaft
+  über dem Bild, im Live-TV saß „Zurück" oben rechts.
+- **Fokus-Sicherung beim Ausblenden (nur Film-Player):** Räumt die Kopfzeile
+  den Fokus ihres Zurück-Knopfs nicht mehr rückstandslos ab, sondern gibt ihn
+  an die Player-Fläche zurück — sonst wären nach dem Ausblenden keine Tasten
+  mehr angekommen.
+- Neue Komposable `PlayerTopBar` (MainActivity.kt), von Live- und
+  VOD-Player gemeinsam genutzt.
+- Vor der Änderung Snapshot: `backups/appsrc_topbar_20261213/`.
+
 ## 0.8.55 (Build 74) — 11.12.2026
 
-- **EPG-Zeile im OSD tickt wieder:** Die Zeile (laufende Sendung, Balken, Uhr)
-  wurde nur EINMAL pro Kanalbeitritt berechnet und fror danach ein — wer stundenlang
-  auf dem Sender blieb und dann OK drückte, sah noch die Sendung von oben. Alle 15
-  Sekunden rechnet das OSD jetzt Zeile, Balken und Uhrzeit neu, solange es offen ist.
-- **OSD-Aufruf prüft die EPG-Frische:** Sind die Daten älter als 2 Stunden oder läuft
-  für den Kanal gerade „keine“ Sendung, stößt der OK-Aufruf eine Nachladung an
-  (5 Minuten Drossel, im Hintergrund). Bei Fehlschlag bleibt der Datenstand unangetastet.
-- **OSD über die volle Breite:** statt 520-dp-Kasten unten links ein Balken über die
-  ganze Bildschirmbreite im gleichen Stil.
-- **Uhrzeit fett rechts** neben dem Kanalnamen.
+- **EPG-Zeile im OSD tickt wieder:** Die Zeile (laufende Sendung, Balken,
+  Uhr) wurde nur EINMAL pro Kanalbeitritt berechnet (`remember`) und friererte
+  danach ein — wer stundenlang auf dem Sender blieb und dann OK drückte, sah
+  noch die Sendung von oben („Dracula Untold" über 14:21 hinaus). Alle 15
+  Sekunden rechnet das OSD jetzt Zeile, Balken und Uhrzeit neu, solange es
+  offen ist.
+- **OSD-Aufruf prüft die EPG-Frische:** Sind die EPG-Daten älter als 2 Stunden
+  oder läuft für den Kanal gerade „keine“ Sendung, stößt der OK-Aufruf eine
+  Nachladung an (5 Minuten Drossel, im Hintergrund). Zusätzlich bleibt der
+  Datenstand bei Fehlschlag unangetastet.
+- **OSD über die volle Breite:** Der 520-dp-Kasten unten links ist jetzt ein
+  Balken unten über die ganze Bildschirmbreite im gleichen Stil (gleiche
+  Farben, obere Ecken gerundet).
+- **Uhrzeit rechts im OSD:** aktuelle Uhr in fett rechts neben Kanalname.
+- Vor der Änderung Snapshots: `backups/appsrc_..._osd-0.8.55.tgz` +
+  `backups/edits-0.8.55.diff`.
 
 ## 0.8.54 (Build 73) — 10.12.2026
 
-- **Line-Dialog scrollbar:** Bei 9+ Lines wurde im „Line für Profil“-Dialog der Inhalt
-  höher als der Screen; die Lines ab dem 6. Eintrag blieben unsichtbar. Das
-  Dialog-Column hat jetzt `verticalScroll` — alle Lines sind per Fernbedienung erreichbar.
+- **Line-Dialog scrollbar:** Bei 9+ Lines wurde im "Line für Profil"-Dialog der Inhalt
+  höher als der Screen und war ohne Modifier nicht scrollbar — auf dem Fire-TV blieben
+  die Lines ab dem 6. Eintrag unsichtbar. Das Dialog-Column hat jetzt `verticalScroll`,
+  alle Lines sind über die Fernbedienung erreichbar.
 
 ## 0.8.53 (Build 72) — 06.12.2026
 

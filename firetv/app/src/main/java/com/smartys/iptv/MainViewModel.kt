@@ -211,6 +211,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** 69 freie Sender in 31 Laendergruppen — ohne Line, ohne Login. */
     fun demoStarten() {
         state = AppState.Ready(DemoChannels.KATEGORIEN, DemoChannels.build())
+        // Demo ohne Line: das Panel-Backup liefert trotzdem "Jetzt/Danach"
+        // (gleiche Rueckfallebene wie in der Desktop-Fassung).
+        viewModelScope.launch(Dispatchers.IO) {
+            val ok = runCatching { XmltvEpg.loadPanelBackup(getApplication()) }.getOrDefault(false)
+            if (ok) {
+                withContextMain {
+                    xmltvReady.value = true
+                    epgVersion.value = epgVersion.value + 1
+                }
+            }
+        }
     }
 
     /** Serien-Episoden (Staffeln) einer Serie laden. */
@@ -336,13 +347,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** EPG-Ladezustand für die Einstellungen (Fortschritt + Klartext-Meldung). */
     val epgBusy = mutableStateOf(false)
     val epgStatus = mutableStateOf("")
+    /** Steigt nach jedem EPG-Ladevorgang. Die UI haengt ihre remembers daran,
+     *  damit ein spaet eintreffendes Panel-Backup noch nachgezogen wird. */
+    val epgVersion = mutableStateOf(0)
     /** Adresse, mit der der Zusatz-EPG-Index aktuell gefüllt ist. */
     private var extraGeladenVon: String = ""
 
     /**
-     * Lädt alle in den Einstellungen freigegebenen EPG-Quellen.
-     * Reihenfolge beim Nachschlagen: Anbieter (tvg-id) -> eigener/zuletzt
-     * eingetragener Link (Kanalname) -> epg.pw (Kanalname).
+     * Lädt alle in den Einstellungen freigegebenen EPG-Quellen plus das
+     * Panel-Backup.
+     *
+     * Vorrang beim Nachschlagen (siehe XmltvEpg): Anbieter (tvg-id, dann Name)
+     * -> eigener Link (Name) -> panel.smartys.tech/epg/DE.xml -> epg.pw. Das
+     * Panel-Backup wird IMMER geladen: auch ein vollständiges Anbieter-EPG
+     * lässt einzelne Sender aus (VOX, sixx, 3sat, arte, ...).
+     * Ein Panel-Fehler lässt die Anbieter-Daten unangetastet.
      *
      * @param force true = Zwischenspeicher verwerfen und alles neu laden
      *              (Einstellungen -> "EPG jetzt aktualisieren")
@@ -371,11 +390,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (force) XmltvEpg.clearFiles(app)
             val meldungen = mutableListOf<String>()
 
-            // 1. Anbieter-XMLTV
+            // 1. Anbieter-XMLTV — hat Vorrang vor allen Zusatzquellen
             if (auswahl.anbieter && c != null && c.url.isNotBlank()) {
                 val url = "${c.url}/xmltv.php?username=${c.user}&password=${c.pass}"
                 val ok = runCatching { XmltvEpg.ensureLoaded(app, url, force) }.getOrDefault(false)
-                withContextMain { xmltvReady.value = ok }
                 meldungen += if (ok) {
                     if (XmltvEpg.isProviderFresh()) "Anbieter: aktuell"
                     else "Anbieter: Daten abgelaufen"
@@ -384,30 +402,38 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 meldungen += "Anbieter: aus"
             }
 
-            // 2. Eigener Link — vom Nutzer eingetragene Adresse hat Vorrang,
-            //    sonst der im Panel hinterlegte EPG-Link.
-            // Reihenfolge: eigene Adresse -> Panel-Link -> mitgelieferter Standard.
-            // Der Standard macht EPG auch dann nutzbar, wenn im Panel nichts
-            // hinterlegt ist oder die Zugangsdaten alt sind.
-            val zusatz = eigeneUrl.ifBlank { c?.epgUrl ?: "" }
-                .ifBlank { "https://panel.smartys.tech/epg/rytec.xml" }
-            if (auswahl.eigenerLink && zusatz.isNotBlank()) {
+            // 2. Eigener Link — nur wenn wirklich eine Adresse eingetragen ist
+            //    (früher wurde hier ein fester Rytec-Pfad verwendet, der inzwischen
+            //    404 liefert; das Backup übernimmt jetzt das Panel).
+            val zusatz = (eigeneUrl.ifBlank { c?.epgUrl ?: "" }).trim()
+            if (!auswahl.eigenerLink) {
+                meldungen += "Eigener Link: aus"
+            } else if (zusatz.isBlank()) {
+                meldungen += "Eigener Link: keine Adresse"
+            } else if (zusatz == XmltvEpg.PANEL_EPG_URL) {
+                // Gleiche Adresse wie das Backup: nicht zweimal parsen.
+                meldungen += "Eigener Link: = Panel-Backup"
+            } else {
                 if (extraGeladenVon.isNotEmpty() && extraGeladenVon != zusatz) {
-                    XmltvEpg.clearFiles(app)   // andere Adresse -> alter Index passt nicht mehr
+                    XmltvEpg.clearExtraFile(app)   // andere Adresse -> nur diesen Cache verwerfen
                 }
                 val ok = runCatching { XmltvEpg.ensureExtraLoaded(app, zusatz, force) }.getOrDefault(false)
                 extraGeladenVon = if (ok) zusatz else ""
                 meldungen += if (ok) {
                     if (XmltvEpg.isExtraFresh()) "Eigener Link: aktuell" else "Eigener Link: ohne aktuelle Daten"
                 } else "Eigener Link: Fehler"
-            } else if (!auswahl.eigenerLink) {
-                meldungen += "Eigener Link: aus"
             }
 
-            // 3. freies epg.pw
+            // 3. Panel-Backup — IMMER zusätzlich, unabhängig vom Anbieter-Ergebnis.
+            //    Ergänzt nur fehlende Sender; ein Fehler löscht keine Anbieter-Daten.
+            val panelOk = runCatching { XmltvEpg.loadPanelBackup(app, force) }.getOrDefault(false)
+            meldungen += if (!panelOk) "Panel-Backup: Fehler (Anbieter bleibt)"
+            else if (XmltvEpg.isPanelFresh()) "Panel-Backup: aktuell"
+            else "Panel-Backup: ohne aktuelle Daten"
+
+            // 4. freies epg.pw (optional)
             if (auswahl.epgpw) {
                 val ok = runCatching { XmltvEpg.loadFallback(app, force) }.getOrDefault(false)
-                withContextMain { fallbackReady.value = ok }
                 meldungen += if (ok && XmltvEpg.isFallbackFresh()) "epg.pw: aktuell"
                 else if (ok) "epg.pw: ohne aktuelle Daten" else "epg.pw: Fehler"
             } else {
@@ -417,6 +443,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val stand = meldungen.joinToString(" · ")
             android.util.Log.d("SmartysIPTV", "EPG: $stand")
             withContextMain {
+                // "EPG vorhanden" heisst: Anbieter ODER Panel-Backup hat Daten.
+                xmltvReady.value = XmltvEpg.hasProviderData() || XmltvEpg.hasPanelData()
+                fallbackReady.value = XmltvEpg.isFallbackFresh()
+                epgVersion.value = epgVersion.value + 1
                 epgStatus.value = stand
                 epgBusy.value = false
             }
@@ -436,9 +466,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * "Jetzt"-EPG für einen Kanal. Reihenfolge der Quellen:
-     * 1. Provider-XMLTV per tvg-id  — nur wenn dessen Daten nicht abgelaufen sind
-     * 2. eigener EPG-Link aus dem Panel (z. B. Receiver) per Kanalname
-     * 3. freies epg.pw-EPG per normalisiertem Kanalname
+     * 1. Anbieter-XMLTV per tvg-id, dann per Kanalname
+     * 2. eigener EPG-Link aus den Einstellungen per Kennung/Kanalname
+     * 3. Panel-Backup (panel.smartys.tech/epg/DE.xml) per Kennung/Kanalname
+     * 4. freies epg.pw-EPG per normalisiertem Kanalname
      */
     fun nowNext(ch: LiveStream): Pair<XmltvProgramme?, XmltvProgramme?> =
         XmltvEpg.bestNowAndNext(ch.epgChannelId, ch.name)
@@ -543,6 +574,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Anzeigename einer Line fuer die Auswahl. */
     private fun lineLabel(c: CredStore.Creds, idx: Int): String {
+        // 0.8.54: Eigener Name hat Vorrang ("Alex" statt "Line 3 · host (a849…)").
+        CredStore.lineLabel(getApplication(), c.key)?.let { return it }
         val host = c.url.removePrefix("http://").removePrefix("https://").trimEnd('/')
         return if (c.user.isBlank()) "Line ${idx + 1} · $host"
         else "Line ${idx + 1} · $host (${c.user})"
@@ -550,6 +583,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Alle Lines fuer die Auswahl in den Einstellungen. */
     fun lines(): List<Pair<Int, String>> = allProviders.mapIndexed { i, c -> i to lineLabel(c, i) }
+
+    /**
+     * 0.8.54: Line-Eintraege fuer den Line-Dialog — (idx, label, key).
+     * Der Key ist stabil (url|user) und schluesselt die eigenen Namen im Store.
+     */
+    fun lineEntries(): List<Triple<Int, String, String>> =
+        allProviders.mapIndexed { i, c -> Triple(i, lineLabel(c, i), c.key) }
+
+    /** Eigene Line-Umbenennung (leerer Name loescht das Label wieder). */
+    fun setLineName(key: String, name: String) {
+        CredStore.setLineLabel(getApplication(), key, name)
+    }
+
+    /** Der gerade angezeigte Label-Text einer Line (fuer das Umbenennen-Dialog). */
+    fun lineLabelAt(idx: Int): String =
+        allProviders.getOrNull(idx)?.let { lineLabel(it, idx) } ?: ""
 
     /** Name der Line, die an einem Profil haengt (null = "Automatisch"). */
     fun lineLabelFor(profileId: String): String? {
@@ -871,7 +920,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Leert den EPG-Speicher (nach Cache-Löschung aus den Einstellungen). */
     fun clearEpg() {
         xmltvReady.value = false
+        fallbackReady.value = false
         XmltvEpg.clearCache()
+        epgVersion.value = epgVersion.value + 1
     }
 
     private fun getPrefs(): SharedPreferences {

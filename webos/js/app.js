@@ -80,7 +80,7 @@
 
 var PANEL = "https://panel.smartys.tech";
 var FAV_CAT = "__fav__";   /* Sonderwert fuer den Favoriten-Eintrag */
-var APP_VERSION = "1.5.78";
+var APP_VERSION = "1.5.96";
 
 /* ---------------------------------------------------------------
  *  Demo-Modus (v1.5.18)
@@ -343,6 +343,26 @@ function lsGet(key, def) {
 }
 function lsSet(key, val) {
     try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+}
+
+/* =====================================================================
+ *  v1.5.85: UI-Skalierung (A+/A−)
+ *  Die App-Masse sind vw/vh. Auf dem 4K-Fernseher des Kumpels rendert
+ *  webOS26 die 4K-App-Ebene mit devicePixelRatio 1 statt 2 — alles ist
+ *  halb so groß. Das Meta-Viewport-Fix (width=1920 in der 4K-Fassung)
+ *  bringt das Layout auf 1920-CSS zurueck. A+/A− setzen zusaetzlich
+ *  einen Root-Zoom in 5%-Schritten (persistiert, 90–130 %).
+ * ===================================================================== */
+function uiSkalierung() {
+    var k = parseFloat(lsGet("uiskalierung", "1"));
+    if (!k || k < 0.9 || k > 1.3) k = 1;
+    return Math.round(k * 100) / 100;
+}
+
+function uiSkalierungAnwenden() {
+    try { document.documentElement.style.zoom = String(uiSkalierung()); } catch (e) {}
+    var el = document.getElementById("zoom-status");
+    if (el) el.textContent = Math.round(uiSkalierung() * 100) + "%";
 }
 function lsDel(key) { try { localStorage.removeItem(key); } catch (e) {} }
 
@@ -2741,6 +2761,9 @@ function renderPairQr() {
 }
 
 function afterUnlock() {
+    /* 1.5.92: zweiter Handshake-Stups, sobald die UI wirklich steht —
+       abgesichert, mehrfache Aufrufe sind auf webOS ein No-Op. */
+    try { if (window.PalmSystem && typeof PalmSystem.stageReady === "function") PalmSystem.stageReady(); } catch (e) {}
     var hasProviders = lsGet("providers_json", null);
     if (hasProviders) {
         state.providers = hasProviders;
@@ -2748,19 +2771,46 @@ function afterUnlock() {
         /* v1.3.1: erst der Cache (UI steht SOFORT), dann frischt das
            Netz im Hintergrund nach. Fuehlt sich an wie SIPTV: Liste ist
            beim zweiten Start ohne Ladebildschirm da. */
+        /* 1.5.90: EPG-Nachzug fuer BEIDE Wege. Vorher hing der EPG-Load nur
+           am Cache-Treffer: nach einem Versionswechsel ist der IndexedDB-
+           Cache leer und das EPG blieb aus, bis der Nutzer selbst das EPG
+           oeffnete (befund heim-TV bei 1.5.89: kein einziger EPG-Request). */
+        /* 1.5.91: EPG kommt bei jedem Start SOFORT aus dem IndexedDB-Cache;
+           das Netz (DE.json) laeuft nur noch nach, wenn der Cache aelter
+           als 1 h ist oder fehlt. */
+        var epgLaed = false;
+        var epgHintergrund = function () {
+            if (epgLaed || xmltvHatDaten()) return;
+            epgLaed = true;
+            var fertigEinstellen = function () {
+                epgLaed = false;
+                if (state.tab === "epg") renderEpg();
+                if (state.currentView === "view-home" &&
+                    (!state.tab || state.tab === "live")) renderLiveChannels();
+            };
+            ladeEpgCache().then(function (c) {
+                if (c) {
+                    state.xmltv = { byId: c.byId || {}, byName: c.byName || {}, ready: true, geladenUm: c.at || Date.now() };
+                }
+                if (state.xmltv && xmltvHatDaten()) {
+                    fertigEinstellen();
+                    /* Aelter als 1 h: im Hintergrund still frisch ziehen. */
+                    if (!c || !c.at || Date.now() - c.at > 3600000) {
+                        loadXmltv().then(function () { fertigEinstellen(); }).catch(function () {});
+                    }
+                } else {
+                    state.xmltv = null;
+                    loadXmltv().then(fertigEinstellen).catch(function () { epgLaed = false; });
+                }
+            }).catch(function () {
+                state.xmltv = null;
+                loadXmltv().then(fertigEinstellen).catch(function () { epgLaed = false; });
+            });
+        };
+        var epgTimer = setTimeout(function () { epgHintergrund(); }, 1500);
         cacheLaden().then(function (ausCache) {
             if (ausCache) {
                 show("view-home");
-                /* EPG ruhig hinterher, damit die Zeilen nachtragen */
-                setTimeout(function () {
-                    if (!state.xmltv) {
-                        loadXmltv().then(function () {
-                            if (state.tab === "epg") renderEpg();
-                            if (state.currentView === "view-home" &&
-                                (!state.tab || state.tab === "live")) renderLiveChannels();
-                        }).catch(function () {});
-                    }
-                }, 1500);
                 loadAll(true);
                 return;
             }
@@ -3045,7 +3095,7 @@ function xmltvAusWorker(payload) {
 /* Alter Weg (synchron) — bleibt als Rueckfallebene, falls ein Geraet keine
    Worker erlaubt oder der Worker nicht startet. */
 function xmltvKlassisch(url) {
-    return http("GET", url, { timeout: 30000 }).then(function (xhr) {
+    return http("GET", url, { timeout: 12000 }).then(function (xhr) {
         if (xhr.status !== 200) throw new Error("HTTP " + xhr.status);
         state.xmltv = parseXmltv(xhr.responseText);
         /* Der Rohtext (bei grossen Anbietern 60-100 MB) bleibt sonst als
@@ -3073,27 +3123,114 @@ function xmltvHatDaten() {
     }
     return false;
 }
-function loadXmltv() {
-    var p = primaryProvider() || {};
-    var base = (p.server_url || "").replace(/\/+$/, "");
-    var ersterVersuch;
-    if (base) {
-        ersterVersuch = loadXmltvUrl(base + "/xmltv.php?username=" + encodeURIComponent(p.username) + "&password=" + encodeURIComponent(p.password));
-    } else {
-        ersterVersuch = Promise.resolve();
+function xmltvZusammenfuehren(providerEpg, backupEpg) {
+    if (!providerEpg || !providerEpg.ready) return backupEpg || providerEpg;
+    if (!backupEpg || !backupEpg.ready) return providerEpg;
+    var merged = { byId: {}, byName: {}, ready: true,
+        geladenUm: Math.max(providerEpg.geladenUm || 0, backupEpg.geladenUm || 0) };
+    var k;
+    /* Provider immer zuerst: vorhandene IDs und Namen werden nicht ersetzt. */
+    for (k in providerEpg.byId || {}) {
+        if (Object.prototype.hasOwnProperty.call(providerEpg.byId, k)) merged.byId[k] = providerEpg.byId[k];
     }
-    return ersterVersuch.then(function () {
-        if (xmltvHatDaten()) return;
-        return loadXmltvUrl(epgBackupUrl());
+    for (k in providerEpg.byName || {}) {
+        if (Object.prototype.hasOwnProperty.call(providerEpg.byName, k)) merged.byName[k] = providerEpg.byName[k];
+    }
+    for (k in backupEpg.byId || {}) {
+        if (Object.prototype.hasOwnProperty.call(backupEpg.byId, k) &&
+            (!merged.byId[k] || !merged.byId[k].length)) merged.byId[k] = backupEpg.byId[k];
+    }
+    for (k in backupEpg.byName || {}) {
+        if (!Object.prototype.hasOwnProperty.call(backupEpg.byName, k)) continue;
+        var altId = merged.byName[k];
+        if (!altId || !merged.byId[altId] || !merged.byId[altId].length) merged.byName[k] = backupEpg.byName[k];
+    }
+    return merged;
+}
+function ladePanelEpgErgaenzend() {
+    var providerEpg = state.xmltv;
+    return loadXmltvUrl(epgBackupUrl()).then(function () {
+        state.xmltv = xmltvZusammenfuehren(providerEpg, state.xmltv);
     }).catch(function () {
-        return loadXmltvUrl(epgBackupUrl());
+        /* Ein Panel-Fehler darf vorhandene Provider-Daten niemals loeschen. */
+        state.xmltv = providerEpg;
+    });
+}
+/* 1.5.89: EPG vom eigenen Panel — vorbereitetes JSON statt 37 MB XML.
+   panel.smartys.tech/epg/DE.json (FreeEPG-Passthrough des Panels) liefert
+   dieselbe EPG-Datenbank direkt als JSON: kein XML-Regex/DOMParser mehr und
+   kein Worker noetig. Der Aufbauloop atmet (setTimeout 0 alle 12 ms), damit
+   die Fernbedienung bedienbar bleibt, waehrend geladen wird. */
+function ladeDeJson() {
+    return http("GET", PANEL + "/epg/DE.json", { timeout: 60000 }).then(function (xhr) {
+        if (xhr.status !== 200) throw new Error("HTTP " + xhr.status);
+        var roh = JSON.parse(xhr.responseText);
+        if (!roh || !roh.channels || !roh.channels.length) throw new Error("Panel-EPG-JSON leer");
+        return new Promise(function (resolve) {
+            var byId = {}, byName = {};
+            var jetzt = Date.now();
+            var von = jetzt - EPG_VON_MS, bis = jetzt + EPG_BIS_MS;
+            var i = 0;
+            function schritt() {
+                var t0 = Date.now();
+                while (i < roh.channels.length) {
+                    var c = roh.channels[i]; i++;
+                    if (!c || !c.id) continue;
+                    var progs = c.programmes || [], n = progs.length;
+                    if (!n) continue;
+                    var ziel = null;
+                    for (var j = 0; j < n; j++) {
+                        var p = progs[j];
+                        var start = parseXmltvTime(p && p.start);
+                        if (!start) continue;
+                        var stop = parseXmltvTime(p && p.stop);
+                        var titel = ((p && p.title) || "").trim();
+                        if (titel === "No Data") continue;
+                        /* Fensterausschnitt wie parseXmltv: behalte = (!stop || stop >= von) && start <= bis */
+                        if (stop && stop < von) continue;
+                        if (start > bis) continue;
+                        if (!ziel) ziel = (byId[c.id] = []);
+                        ziel.push({ start: start, stop: stop, title: titel });
+                    }
+                    if (ziel && c.name) byName[normName(c.name)] = c.id;
+                    if (Date.now() - t0 > 12) { setTimeout(schritt, 0); return; }
+                }
+                Object.keys(byId).forEach(function (k) { byId[k].sort(function (a, b) { return a.start - b.start; }); });
+                state.xmltv = { byId: byId, byName: byName, ready: true, geladenUm: Date.now() };
+                resolve();
+            }
+            schritt();
+        });
+    });
+}
+
+function loadXmltv() {
+    /* 1.5.89: Zuerst das EPG vom eigenen Panel als JSON (schnell, eigenes
+       Hosting). Nur wenn das scheitert: klassische Kette (Anbieter-XMLTV ->
+       Panel-XML) — dort gilt die bisherige Prioritaet (Anbieter gewinnt). */
+    return ladeDeJson().catch(function () {
+        var p = primaryProvider() || {};
+        var base = (p.server_url || "").replace(/\/+$/, "");
+        var ersterVersuch;
+        if (base) {
+            ersterVersuch = loadXmltvUrl(base + "/xmltv.php?username=" + encodeURIComponent(p.username) + "&password=" + encodeURIComponent(p.password));
+        } else {
+            ersterVersuch = Promise.resolve();
+        }
+        /* Nicht nur bei komplett leerem Provider: auch einzelne fehlende Sender
+           (VOX, sixx, 3sat, arte, ...) werden aus dem Panel ergaenzt. */
+        return ersterVersuch.catch(function () {}).then(function () {
+            return ladePanelEpgErgaenzend();
+        });
     }).then(function () {
         nachXmltvGeladen();
     });
 }
 
-/* 1.5.70/1.5.73: Nach jedem EPG-Laden die sichtbaren Listen nachziehen. */
+/* 1.5.70/1.5.73: Nach jedem EPG-Laden die sichtbaren Listen nachziehen.
+   1.5.91: und das fertige EPG in den IndexedDB-Cache schreiben. */
 function nachXmltvGeladen() {
+    speichereEpgCache();
     try {
         if (!state.tab || state.tab === "live") {
             renderLiveChannels();
@@ -3120,13 +3257,23 @@ function loadXmltvUrl(url) {
 
         var fertig = false;
         function aufraeumen() { try { w.terminate(); } catch (e) {} }
+        /* 1.5.88: Worker-Fehler sofort zur Rueckfallebene statt stillschweigend
+           aussitzen — Chrome 132 (webOS 26) laedt den file://-Worker u.U. gar
+           nicht; ohne onerror-Hook wartete der Start dann 60 s und fror danach
+           beim Sync-Parse ein (Fernbedienung tot). */
+        w.onerror = function () {
+            if (fertig) return;
+            fertig = true;
+            clearTimeout(notTimer); aufraeumen();
+            xmltvKlassisch(url).then(resolve, reject);
+        };
         var notTimer = setTimeout(function () {
             if (fertig) return;
             fertig = true; aufraeumen();
             /* Worker haengt (alter Kern / kein Thread): synchron nachziehen,
                damit der Nutzer trotzdem EPG bekommt. */
             xmltvKlassisch(url).then(resolve, reject);
-        }, 60000);
+        }, 8000);
 
         w.onmessage = function (ev) {
             if (fertig) return;
@@ -3169,7 +3316,10 @@ function parseXmltv(xml) {
             var stop = parseXmltvTime((attrs.match(/stop="([^"]*)"/) || [])[1]);
             var title = (m[2].match(/<title[^>]*>([\s\S]*?)<\/title>/) || [])[1] || "";
             if (channel && start > 0) {
-                var pr0 = { start: start, stop: stop, title: htmlDecode(title.trim()) };
+                var titel0 = htmlDecode(title.trim());
+                /* 1.5.82: "No Data"-Platzhalter (52 Kanaele im Panel) sind kein Programm. */
+                if (titel0 === "No Data") continue;
+                var pr0 = { start: start, stop: stop, title: titel0 };
                 if (behalte(pr0)) (byId[channel] = byId[channel] || []).push(pr0);
             }
         }
@@ -3183,7 +3333,10 @@ function parseXmltv(xml) {
             var t = el.getElementsByTagName("title")[0];
             var title = t ? t.textContent : "";
             if (channel && start > 0) {
-                var pr1 = { start: start, stop: stop, title: title.trim() };
+                var titel1 = title.trim();
+                /* 1.5.82: "No Data"-Platzhalter sind kein Programm. */
+                if (titel1 === "No Data") continue;
+                var pr1 = { start: start, stop: stop, title: titel1 };
                 if (behalte(pr1)) (byId[channel] = byId[channel] || []).push(pr1);
             }
         }
@@ -3228,11 +3381,46 @@ function normName(n) {
 
 /* 1.5.69: Namensvettern zwischen Anbieter-Liste und Ersatz-EPG.
    Der Anbieter schreibt "DE - ARD", rytec nennt den Sender "Das Erste". */
+/* 1.5.81: Die Line schreibt die Bundesliga-Plaetze "SKY BUNDESLIGA n",
+   das Panel fuehrt sie als "Sky Sport Bundesliga n" — Namensvettern wie
+   ard->daserste. Alle Ziele mit der echten Panel-Datei verifiziert. */
 var EPG_ALIAS = {
     "ard": "daserste",
     "erstes": "daserste",
-    "skycinemapremieren": "skycinemapremiere"
+    "skycinemapremieren": "skycinemapremiere",
+    "deluxemusik": "deluxemusic",
+    "skybundesliga1": "skysportbundesliga1",
+    "skybundesliga2events-only": "skysportbundesliga2",
+    "skybundesliga3events-only": "skysportbundesliga3",
+    "skybundesliga4events-only": "skysportbundesliga4",
+    "skybundesliga5events-only": "skysportbundesliga5",
+    "skybundesliga6events-only": "skysportbundesliga6",
+    "skybundesliga7events-only": "skysportbundesliga7",
+    "skybundesliga8events-only": "skysportbundesliga8",
+    "skybundesliga9events-only": "skysportbundesliga9",
+    "skybundesliga10events-only": "skysportbundesliga10",
+    "skybundesligalive-event": "skysportbundesliga",
+    "pro7sat1": "prosiebensat1",
+    "skycinemapremiere24": "skycinemapremieren24"
 };
+
+/* 1.5.91: EPG im IndexedDB — beim Start sofort da statt 30-MB-Netzlauf
+   bei jedem Start. Frische-Grenze im Boot: aelter als 1 h -> still im
+   Hintergrund neu ziehen. */
+var EPG_CACHE_KEY = "epg|DE";
+function ladeEpgCache() {
+    return idbHolen(EPG_CACHE_KEY).catch(function () { return null; });
+}
+function speichereEpgCache() {
+    var x = state.xmltv;
+    if (!x || !x.ready || !x.byId) return;
+    var hat = false;
+    for (var k in x.byId) {
+        if (Object.prototype.hasOwnProperty.call(x.byId, k) && x.byId[k] && x.byId[k].length) { hat = true; break; }
+    }
+    if (!hat) return;
+    try { idbSet(EPG_CACHE_KEY, { at: Date.now(), byId: x.byId, byName: x.byName || {} }); } catch (e) {}
+}
 
 /* Liefert die EPG-Kanal-ID: erst die Anbieter-ID, sonst der Name
    (inkl. Alias). Wird von OSD und EPG-Raster gemeinsam benutzt. */
@@ -3241,8 +3429,17 @@ function epgKanalId(ch) {
     var id = ch.epg_channel_id;
     if (id && state.xmltv.byId[id] && state.xmltv.byId[id].length) return id;
     var n = normName(ch.name);
-    var treffer = state.xmltv.byName[n] || (EPG_ALIAS[n] ? state.xmltv.byName[EPG_ALIAS[n]] : "");
-    return treffer || "";
+    /* 1.5.81: Ein Anbieter-byName-Treffer auf eine ID OHNE Programme
+       (Provider-Eintraege bleiben beim Merge immer zuerst) darf den
+       Alias nicht verstopfen: Pro7Sat.1/Sky-Bundesliga-Faellen zeigte
+       state.xmltv.byName[n] = Anbieter-ID mit leerer byId-Spalte. */
+    var direkt = state.xmltv.byName[n] || "";
+    if (direkt && state.xmltv.byId[direkt] && state.xmltv.byId[direkt].length) return direkt;
+    if (EPG_ALIAS[n]) {
+        var ziel = state.xmltv.byName[EPG_ALIAS[n]] || "";
+        if (ziel && state.xmltv.byId[ziel] && state.xmltv.byId[ziel].length) return ziel;
+    }
+    return direkt;
 }
 
 function nowNext(ch) {
@@ -3756,7 +3953,7 @@ function renderMovies() {
     renderGridVirt(document.getElementById("movies-grid"), shown, "movies", function (m) {
         var poster = m.stream_icon || m.direct_source || "";
         var rating = m.rating_5based && +m.rating_5based > 0 ? '★ ' + (+m.rating_5based).toFixed(1) : "";
-        return '<div class="poster">' + (poster ? '<img src="' + esc(poster) + '" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">' : '<div class="poster-empty">🎬</div>') +
+        return '<div class="poster">' + (poster ? '<img src="' + esc(poster) + '" loading="lazy" decoding="async" data-retry="0" onerror="plakatFehlgeschlagen(this)">' : '<div class="poster-empty">🎬</div>') +
             (rating ? '<span class="rating">' + rating + '</span>' : '') + '</div>' +
             '<div class="grid-title">' + esc(m.name) + '</div>';
     });
@@ -3800,7 +3997,7 @@ function renderSeries() {
 
     document.getElementById("series-count").textContent = shown.length + " Serien";
     renderGridVirt(document.getElementById("series-grid"), shown, "series", function (s) {
-        return '<div class="poster">' + (s.cover ? '<img src="' + esc(s.cover) + '" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">' : '<div class="poster-empty">📺</div>') + '</div>' +
+        return '<div class="poster">' + (s.cover ? '<img src="' + esc(s.cover) + '" loading="lazy" decoding="async" data-retry="0" onerror="plakatFehlgeschlagen(this)">' : '<div class="poster-empty">📺</div>') + '</div>' +
             '<div class="grid-title">' + esc(s.name) + '</div>';
     });
 }
@@ -5579,6 +5776,8 @@ function renderSettings() {
         nuEl.textContent = nummernEin() ? "Ein" : "Aus";
         nuEl.style.color = nummernEin() ? "#6FCF9F" : "#8FA3C8";
     }
+    var zgEl = document.getElementById("zoom-status");
+    if (zgEl) zgEl.textContent = Math.round(uiSkalierung() * 100) + "%";
     setTimeout(function () { if (typeof i18nApply === "function") i18nApply(); }, 40);
     var jfEl = document.getElementById("jf-status");
     if (jfEl) {
@@ -5928,7 +6127,28 @@ function esc(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 function htmlDecode(s) {
-    return String(s).replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&apos;/g, "'");
+    return String(s).replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/>/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&apos;/g, "'");
+}
+
+/* 1.5.90: Poster-Wiederholung — am 4K-Screen (DPR 1) passen bis zu 20x mehr
+   Kacheln sichtbar, viele Cover-XHRs gleichzeitig; bei langsamer Line failen
+   einzelne und blieben dauerhaft leer. EINE Wiederholung nach 2,5 s, danach
+   wie zuvor display:none (Rerender des virtuellen Grids setzt data-retry
+   zurueck, weil jedes Tile frisch gebaut wird). */
+function plakatFehlgeschlagen(img) {
+    var n = parseInt(img.getAttribute("data-retry") || "0", 10);
+    if (n >= 1) { img.style.display = "none"; return; }
+    img.setAttribute("data-retry", "1");
+    img.style.display = "none";
+    var url = img.getAttribute("src");
+    setTimeout(function () {
+        try {
+            if (!img.isConnected || img.getAttribute("data-retry") !== "1") return;
+            img.removeAttribute("data-retry");
+            img.style.display = "";
+            img.setAttribute("src", url);
+        } catch (e) {}
+    }, 2500);
 }
 
 /* =====================================================================
@@ -5936,6 +6156,13 @@ function htmlDecode(s) {
  * ===================================================================== */
 
 function init() {
+    /* 1.5.92: webOS-Start-Handshake — OHNE stageReady() haelt webOS 26 die
+       Fernbedienung bis zum System-Timeout (~80 s) von der WebView fern
+       (Befund am OLED83C67LA: Seite lebendig, echte Tasten kamen erst bei
+       Tastendruck-Zeit +83 s an; aeltere Firmware/Chrome 79 wartet gar nicht
+       auf den Handshake). */
+    try { if (window.PalmSystem && typeof PalmSystem.stageReady === "function") PalmSystem.stageReady(); } catch (e) {}
+    uiSkalierungAnwenden();   /* v1.5.85: Root-Zoom vor dem ersten Paint */
     /* Identität EINMAL asynchron ermitteln (Plattform-APIs) — der komplette
      * App-Start (startFlow und damit alle Views) hängt daran, damit Pairing-
      * Anzeige/QR und die AAD-gebundene Entschlüsselung nie eine leere ID sehen. */
@@ -6087,6 +6314,20 @@ function init() {
         renderSettings();
         if (typeof renderLiveChannels === "function") renderLiveChannels();
     };
+    /* v1.5.86: Textgroesse mit Scroll-Bewahrung — KEIN renderSettings(),
+       das springt sonst immer nach oben; Statustext kommt aus
+       uiSkalierungAnwenden, scrollTop wird explizit erhalten. */
+    function uiZoomKlick(dir) {
+        var vs = document.getElementById("view-settings");
+        var st = vs ? vs.scrollTop : 0;
+        lsSet("uiskalierung", String(Math.round(Math.min(1.3, Math.max(0.9, uiSkalierung() + dir)) * 100) / 100));
+        uiSkalierungAnwenden();
+        if (vs) vs.scrollTop = st;
+    }
+    var __zP = document.getElementById("btn-zoom-plus");
+    if (__zP) __zP.onclick = function () { uiZoomKlick(0.05); };
+    var __zM = document.getElementById("btn-zoom-minus");
+    if (__zM) __zM.onclick = function () { uiZoomKlick(-0.05); };
     document.getElementById("btn-imdb").onclick = function () {
         lsSet("imdbinfo", lsGet("imdbinfo", "ein") === "ein" ? "aus" : "ein");
         renderSettings();

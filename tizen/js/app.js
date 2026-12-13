@@ -80,7 +80,7 @@
 
 var PANEL = "https://panel.smartys.tech";
 var FAV_CAT = "__fav__";   /* Sonderwert fuer den Favoriten-Eintrag */
-var APP_VERSION = "1.5.203";
+var APP_VERSION = "1.5.207";
 
 /* Version dynamisch aus dem Paket lesen (config.xml) - nie wieder "1.5.61 webOS".
    Faellt bei Fehler auf APP_VERSION zurueck. */
@@ -3191,6 +3191,11 @@ function loadSeries() {
         state.seriesCategories = cats || [];
         var catNames = {};
         state.seriesCategories.forEach(function (c) { catNames[c.category_id] = c.category_name; });
+        /* 1.5.203: Kategorien/Gruppen SOFORT einblenden, nicht auf die riesige
+           8-MB-Serienliste warten. Sonst bleibt die Gruppenleiste ewig leer. */
+        if (state.currentView === "view-home" && state.tab === "series") {
+            try { renderSeries(); } catch (e) {}
+        }
         var ls = document.querySelector("#view-loading .msg");
         if (ls && state.currentView === "view-loading") ls.textContent = "Lade Serien… (große Liste, dauert einen Moment)";
         return xtream(p, "get_series").then(function (shows) {
@@ -3248,14 +3253,87 @@ function xmltvKlassisch(url) {
  * nachgeladen werden. Was ausfaellt, wird nach dem Stoppen nachgeholt. */
 var anbieterSperre = { epgOffen: false };
 
+/* 1.5.204: Ersatz-EPG vom eigenen Panel (identisch zu webOS v1.5.69).
+   Wenn der Provider sein EPG nicht liefert (DNS-Wechsel, 403, Timeout),
+   bleibt EPG komplett leer. Deshalb: erst Anbieter versuchen, sonst
+   panel.smartys.tech/epg/<LAND>.xml laden (dort sind Zeiten abgeglichen). */
+var EPG_BACKUP_LAND = "DE";
+function epgBackupUrl() {
+    return PANEL + "/epg/" + EPG_BACKUP_LAND + ".xml";
+}
+function xmltvHatDaten() {
+    var x = state.xmltv;
+    if (!x || !x.ready || !x.byId) return false;
+    for (var k in x.byId) {
+        if (Object.prototype.hasOwnProperty.call(x.byId, k)) return true;
+    }
+    return false;
+}
+function xmltvZusammenfuehren(providerEpg, backupEpg) {
+    if (!providerEpg || !providerEpg.ready) return backupEpg || providerEpg;
+    if (!backupEpg || !backupEpg.ready) return providerEpg;
+    var merged = { byId: {}, byName: {}, ready: true,
+        geladenUm: Math.max(providerEpg.geladenUm || 0, backupEpg.geladenUm || 0) };
+    var k;
+    /* Provider immer zuerst: vorhandene IDs und Namen werden nicht ersetzt. */
+    for (k in providerEpg.byId || {}) {
+        if (Object.prototype.hasOwnProperty.call(providerEpg.byId, k)) merged.byId[k] = providerEpg.byId[k];
+    }
+    for (k in providerEpg.byName || {}) {
+        if (Object.prototype.hasOwnProperty.call(providerEpg.byName, k)) merged.byName[k] = providerEpg.byName[k];
+    }
+    for (k in backupEpg.byId || {}) {
+        if (Object.prototype.hasOwnProperty.call(backupEpg.byId, k) &&
+            (!merged.byId[k] || !merged.byId[k].length)) merged.byId[k] = backupEpg.byId[k];
+    }
+    for (k in backupEpg.byName || {}) {
+        if (!Object.prototype.hasOwnProperty.call(backupEpg.byName, k)) continue;
+        var altId = merged.byName[k];
+        if (!altId || !merged.byId[altId] || !merged.byId[altId].length) merged.byName[k] = backupEpg.byName[k];
+    }
+    return merged;
+}
+function ladePanelEpgErgaenzend() {
+    var providerEpg = state.xmltv;
+    return loadXmltvUrl(epgBackupUrl()).then(function () {
+        state.xmltv = xmltvZusammenfuehren(providerEpg, state.xmltv);
+    }).catch(function () {
+        /* Ein Panel-Fehler darf vorhandene Provider-Daten niemals loeschen. */
+        state.xmltv = providerEpg;
+    });
+}
 function loadXmltv() {
-    /* Ein Anschluss pro Line (Anbieter: max_connections=1): das EPG kommt
-     * direkt vom Anbieter und kappt damit den laufenden Stream. Waehrend der
-     * Wiedergabe deshalb auslassen und nach dem Stoppen nachholen. */
-    if (state.currentPlayback) { anbieterSperre.epgOffen = true; return Promise.resolve(state.xmltv); }
-    var p = primaryProvider();
-    var url = (p.server_url || "").replace(/\/+$/, "") + "/xmltv.php?username=" + encodeURIComponent(p.username) + "&password=" + encodeURIComponent(p.password);
-    return loadXmltvUrl(url);
+    var p = primaryProvider() || {};
+    var base = (p.server_url || "").replace(/\/+$/, "");
+    var ersterVersuch;
+    if (base) {
+        ersterVersuch = loadXmltvUrl(base + "/xmltv.php?username=" + encodeURIComponent(p.username) + "&password=" + encodeURIComponent(p.password));
+    } else {
+        ersterVersuch = Promise.resolve();
+    }
+    /* Nicht nur bei komplett leerem Provider: auch einzelne fehlende Sender
+       (VOX, sixx, 3sat, arte, ...) werden aus dem Panel ergaenzt. */
+    return ersterVersuch.catch(function () {}).then(function () {
+        return ladePanelEpgErgaenzend();
+    }).then(function () {
+        nachXmltvGeladen();
+    });
+}
+
+/* Nach jedem EPG-Laden die sichtbaren Listen und das OSD nachziehen. */
+function nachXmltvGeladen() {
+    try {
+        if (!state.tab || state.tab === "live") {
+            renderLiveChannels();
+        }
+        if (state.tab === "epg") {
+            renderEpg();
+        }
+        var osd = document.getElementById("osd");
+        if (state.currentView === "view-player" && state.currentPlayback && osd && !osd.classList.contains("hidden")) {
+            updateOsdData();
+        }
+    } catch (e) {}
 }
 
 /* Beliebiges XMLTV laden (Provider, Panel oder epg.pw im Demo-Modus). */
@@ -3375,14 +3453,27 @@ function normName(n) {
         .replace(/\(/g, "").replace(/\)/g, "").replace(/!/g, "").replace(/ /g, "").trim();
 }
 
+var EPG_ALIAS = {
+    "ard": "daserste",
+    "erstes": "daserste",
+    "skycinemapremieren": "skycinemapremiere",
+    "deluxemusik": "deluxemusic"
+};
+
+/* Auch eine vorhandene, aber im Panel ungueltige Provider-ID darf die
+   Namenszuordnung nicht blockieren. OSD und Raster nutzen denselben Treffer. */
+function epgKanalId(ch) {
+    if (!ch || !state.xmltv) return "";
+    var id = ch.epg_channel_id;
+    if (id && state.xmltv.byId[id] && state.xmltv.byId[id].length) return id;
+    var n = normName(ch.name);
+    var treffer = state.xmltv.byName[n] || (EPG_ALIAS[n] ? state.xmltv.byName[EPG_ALIAS[n]] : "");
+    return treffer || "";
+}
+
 function nowNext(ch) {
-    var progs = state.xmltv ? state.xmltv.byId[ch.epg_channel_id] : null;
-    if (!progs || progs.length === 0) {
-        if (state.xmltv && !ch.epg_channel_id) {
-            var id = state.xmltv.byName[normName(ch.name)];
-            if (id) progs = state.xmltv.byId[id];
-        }
-    }
+    var kid = epgKanalId(ch);
+    var progs = (kid && state.xmltv) ? state.xmltv.byId[kid] : null;
     if (!progs || progs.length === 0) return null;
     var now = Date.now();
     var cur = null;
@@ -3571,10 +3662,15 @@ function renderLiveChannels() {
             var fav = state.favorites[c.stream_id] ? " ★" : "";
             var lock = prefs.isLocked(c.stream_id) ? " 🔒" : "";
             var num = (nummernEin() && c.num) ? c.num + "  " : "";
+            var logoHtml = c.stream_icon
+                ? '<div class="ch-logo-box"><img class="ch-logo-img" src="' + esc(c.stream_icon) + '" loading="lazy" alt="" onerror="this.parentNode.style.display=\'none\'"></div>'
+                : '<div class="ch-logo-box"></div>';
             stueck.push('<div class="ch" tabindex="0" data-ch-id="' + esc(c.stream_id) + '"' +
                 ' style="position:absolute;top:' + (z * CH_ZEILEN_H) + 'px;left:0;right:8px">' +
-                '<div class="ch-name">' + esc(num + c.name) + fav + lock + '</div>' +
-                '<div class="ch-epg">' + (nn && nn.now ? epgLine(nn.now, nn.next) : (state.demo ? "" : "Keine EPG-Daten")) + '</div></div>');
+                logoHtml +
+                '<div class="ch-body">' +
+                '<div class="ch-name">' + esc(num + cleanDisplayTitle(c.name)) + fav + lock + '</div>' +
+                '<div class="ch-epg">' + (nn && nn.now ? epgLine(nn.now, nn.next) : (state.demo ? "" : "Keine EPG-Daten")) + '</div></div></div>');
         }
         behaelter.innerHTML = stueck.join("");
         if (aktivSid) {
@@ -3925,101 +4021,9 @@ function movieYear(m) {
     return mm ? mm[1] : "";
 }
 
-/* =====================================================================
- * 1.5.203: Beschreibung und IMDb-Infos ohne QR-Code.
- * Der Anbieter liefert bei den meisten Titeln keinen Plot. Das Panel-Backend
- * (/api/v1/meta/search) holt TMDB auf Deutsch (Standardtext) und OMDb/IMDb
- * (zweite Quelle). Beides wird 7 Tage serverseitig gecacht, hier zusaetzlich
- * pro Titel im localStorage - ein erneutes Oeffnen ist sofort da.
- * ===================================================================== */
-var __mdMeta = null, __mdQuelle = "standard", __mdFilm = null;
-
-function metaSauber(t) {
-    var s = String(t || "");
-    s = s.replace(/\.(mkv|mp4|avi|ts|m2ts)$/i, "");
-    s = s.replace(/\[[^\]]*\]/g, " ").replace(/\([^)]*\)/g, " ");
-    s = s.replace(/\b(19|20)\d{2}\b/g, " ");
-    s = s.replace(/\b\d{3,4}[pi]\b/gi, " ");                                  /* 1080p, 720p, 576i */
-    s = s.replace(/\b(4k|uhd|fhd|hd|sd|hevc|avc|x264|x265|h264|h265|hdr|10bit|aac|ac3|eac3|dts|ddp|web|webrip|web-dl|webdl|bluray|bdrip|brrip|hdrip|dvdrip|hdtv|remux|dl|ml|hq|fs|ger|german|deutsch|english|eng|sub|subbed|dub|dubbed|uncut|extended|remastered|retail|proper|repack|multi|internal|sample|cam|ts|complete)\b/gi, " ");
-    s = s.replace(/[_\.\+]+/g, " ").replace(/\s{2,}/g, " ");
-    return s.replace(/^[\s\-–—,;]+|[\s\-–—,;]+$/g, "");
-}
-
-function metaLaden(m, cb) {
-    var name = metaSauber(m.name);
-    if (!name) { cb(null); return; }
-    var jahr = movieYear(m) || "";
-    var key = (name.toLowerCase() + "|" + jahr);
-    var cache = lsGet("meta_cache", {});
-    if (cache[key]) { cb(cache[key]); return; }
-    var url = PANEL + "/api/v1/meta/search?title=" + encodeURIComponent(name) +
-              (jahr ? "&year=" + encodeURIComponent(jahr) : "");
-    httpGetJson(url, {}, 12000).then(function (d) {
-        if (!d) { cb(null); return; }
-        cache[key] = d;
-        var keys = [];
-        for (var k in cache) if (cache.hasOwnProperty(k)) keys.push(k);
-        if (keys.length > 300) { for (var i = 0; i < keys.length - 300; i++) delete cache[keys[i]]; }
-        lsSet("meta_cache", cache);
-        cb(d);
-    }).catch(function () { cb(null); });
-}
-
-/* Zeichnet die Beschreibung fuer die aktuell gewaehlte Quelle. */
-function mdZeichnen() {
-    var desc = document.getElementById("md-desc");
-    if (!desc) return;
-    var meta = __mdMeta;
-    var t = (meta && meta.tmdb) || {}, o = (meta && meta.omdb) || {};
-    var quelle = __mdQuelle;
-
-    if (!meta) {
-        desc.textContent = "Beschreibung wird geladen…";
-    } else if (quelle === "imdb" && (o.plot || o.imdb_rating)) {
-        var kopf = [];
-        if (o.imdb_rating && o.imdb_rating !== "N/A") kopf.push("IMDb " + o.imdb_rating + (o.imdb_votes && o.imdb_votes !== "N/A" ? " · " + o.imdb_votes : ""));
-        if (o.metascore && o.metascore !== "N/A") kopf.push("Metascore " + o.metascore);
-        if (o.rated && o.rated !== "N/A") kopf.push(String(o.rated));
-        if (o.runtime && o.runtime !== "N/A") kopf.push(String(o.runtime));
-        desc.innerHTML =
-            (kopf.length ? '<div class="chips">' + kopf.map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join("") + '</div>' : "") +
-            (o.plot ? '<p>' + esc(o.plot) + '</p>' : '<p>IMDb hat zu diesem Titel keinen Text.</p>') +
-            (o.director && o.director !== "N/A" ? '<p class="detail-sub">Regie: ' + esc(o.director) + '</p>' : "") +
-            (o.actors && o.actors !== "N/A" ? '<p class="detail-sub">Mit: ' + esc(o.actors) + '</p>' : "") +
-            (o.awards && o.awards !== "N/A" ? '<p class="detail-sub">' + esc(o.awards) + '</p>' : "");
-    } else if (t.overview) {
-        desc.innerHTML =
-            (t.tagline ? '<div class="tagline">' + esc(t.tagline) + '</div>' : "") +
-            '<p>' + esc(t.overview) + '</p>' +
-            '<p class="detail-sub">Quelle: TMDB (deutsch)</p>';
-    } else if (o.plot) {
-        desc.innerHTML = '<p>' + esc(o.plot) + '</p><p class="detail-sub">Quelle: IMDb (OMDb)</p>';
-    } else {
-        desc.textContent = "Keine Beschreibung zu diesem Titel gefunden.";
-    }
-
-    /* Knoepfe markieren, welche Quelle gerade zu sehen ist */
-    var bf = document.getElementById("md-fs"), bi = document.getElementById("md-imdb");
-    if (bf) bf.style.opacity = (quelle === "standard") ? "1" : ".5";
-    if (bi) bi.style.opacity = (quelle === "imdb") ? "1" : ".5";
-
-    /* Info-Chips ergaenzen, wenn der Anbieter keine geliefert hat */
-    var box = document.getElementById("md-info");
-    if (box && !box.innerHTML.trim()) {
-        var teile = [];
-        var note = (t.vote_average && +t.vote_average > 0) ? (+t.vote_average).toFixed(1) : (o.imdb_rating && o.imdb_rating !== "N/A" ? o.imdb_rating : "");
-        if (note) teile.push('<span class="chip chip-imdb">★ ' + esc(String(note)) + '</span>');
-        (t.genres || []).slice(0, 2).forEach(function (g) { teile.push('<span class="chip">' + esc(g) + '</span>'); });
-        if (t.runtime) teile.push('<span class="chip">' + Math.floor(t.runtime / 60) + " h " + (t.runtime % 60) + " min</span>");
-        else if (o.runtime && o.runtime !== "N/A") teile.push('<span class="chip">' + esc(String(o.runtime)) + '</span>');
-        if (teile.length) box.innerHTML = teile.join("");
-    }
-}
-
 function openMovieDetail(m) {
     show("view-movie-detail");
     var el = document.getElementById("movie-detail");
-    __mdMeta = null; __mdQuelle = "standard"; __mdFilm = m;   /* 1.5.203 */
     var resumePos = resumeHolen("vod:movie:" + m.stream_id);   /* 1.5.202: mit Rueckfall auf resume_last */
     var canResume = resumePos > 30000;
     var rating = m.rating_5based && +m.rating_5based > 0 ? '★ ' + (+m.rating_5based).toFixed(1) : "";
@@ -4032,8 +4036,8 @@ function openMovieDetail(m) {
         '<button class="btn-primary" id="md-play">' + (canResume ? '▶ Fortsetzen' : '▶ Abspielen') + '</button>' +
         (canResume ? '<button class="btn-ghost" id="md-restart">↺ Von vorne</button>' : '') +
         '<button class="btn-ghost" id="md-trailer" style="display:none">▶ Trailer</button>' +
-        '<button class="btn-ghost" id="md-fs">Beschreibung</button>' +
         '<button class="btn-ghost" id="md-imdb">IMDb</button>' +
+        '<button class="btn-ghost" id="md-fs">Filmstarts</button>' +
         '<button class="btn-ghost" id="md-watch">' + (watchHas("movie", m.stream_id) ? '✓ Gemerkt' : '☆ Merken') + '</button>' +
         '<button class="btn-ghost" id="md-fav">' + (state.favorites["movie:" + m.stream_id] ? '★ Favorit' : '☆ Favorit') + '</button>' +
         '</div>' +
@@ -4073,13 +4077,18 @@ function openMovieDetail(m) {
         delete state.resume["vod:movie:" + m.stream_id]; lsSet(profileScope("resume"), state.resume);
         playVod(movieUrl(m.stream_id, m.container_extension || "mp4"), m.name, "vod:movie:" + m.stream_id, 0);
     };
-    /* 1.5.203: Quelle umschalten statt QR-Code. Standard = Beschreibung
-       (TMDB, deutsch), IMDb = OMDb-Text mit Note, Metascore, Regie, Cast. */
-    document.getElementById("md-fs").onclick = function () {
-        __mdQuelle = "standard"; mdZeichnen();
-    };
+    /* Nur Verweise, kein Scraping (filmstarts.de sperrt /suchen/ per robots.txt) */
     document.getElementById("md-imdb").onclick = function () {
-        __mdQuelle = "imdb"; mdZeichnen();
+        var imdbId = this.getAttribute("data-imdb-id");
+        if (imdbId) {
+            showQrOverlay("IMDb — " + m.name, "https://www.imdb.com/title/" + imdbId + "/");
+        } else {
+            var q = encodeURIComponent(m.name + (movieYear(m) ? " " + movieYear(m) : ""));
+            showQrOverlay("IMDb — " + m.name, "https://www.imdb.com/find/?q=" + q);
+        }
+    };
+    document.getElementById("md-fs").onclick = function () {
+        showQrOverlay("Filmstarts — " + m.name, "https://www.filmstarts.de/suche/?q=" + encodeURIComponent(m.name));
     };
     document.getElementById("md-watch").onclick = function () {
         watchToggle("movie", m);
@@ -4131,26 +4140,40 @@ function openMovieDetail(m) {
         })();
     }
 
-    /* 1.5.203: Beschreibung immer holen - vom Anbieter kommt sie meist nicht.
-       TMDB (deutsch) ist der Standardtext, IMDb/OMDb die zweite Quelle. */
-    metaLaden(m, function (d) {
-        if (!__mdFilm || __mdFilm.stream_id !== m.stream_id) return;   /* Detail schon gewechselt */
-        __mdMeta = d;
-        mdZeichnen();
-        try {
-            if (d && d.tmdb && d.tmdb.backdrop_path) {
+    if (m.tmdb) {
+        fetchTmdbMovie(m.tmdb).then(function (meta) {
+            if (meta && meta.backdrop_path) {
                 var hero = document.getElementById("hero-img");
-                if (hero && !hero.getAttribute("data-meta")) {
-                    hero.src = "https://image.tmdb.org/t/p/w1280" + d.tmdb.backdrop_path;
-                    hero.setAttribute("data-meta", "1");
+                if (hero && meta.backdrop_path) hero.src = "https://image.tmdb.org/t/p/w1280" + meta.backdrop_path;
+            }
+            if (meta && meta.overview) {
+                var chips = [];
+                var infoBox = document.getElementById("md-info");
+                /* Bewertung: Provider-Wertung (get_vod_info) hat Vorrang,
+                   sonst TMDB-Bewertung (vote_average, 10er-Skala) */
+                if (infoBox && infoBox.innerHTML === "" && +meta.vote_average > 0) {
+                    infoBox.innerHTML = '<span class="chip chip-imdb">★ ' + (+meta.vote_average).toFixed(1) + '</span>' +
+                        '<span class="chip">' + esc((meta.genres || []).map(function (g) { return g.name || g; })[0] || "") + '</span>' +
+                        (meta.runtime ? '<span class="chip">' + meta.runtime + ' min</span>' : "") +
+                        '<span class="chip">TMDB</span>';
+                    if (meta.imdb_id) {
+                        var impBtn = document.getElementById("md-imdb");
+                        if (impBtn) impBtn.setAttribute("data-imdb-id", meta.imdb_id);
+                    }
                 }
+                if (meta.runtime) chips.push(meta.runtime + " Min");
+                (meta.genres || []).slice(0, 3).forEach(function (g) { chips.push(g.name || g); });
+                document.getElementById("md-desc").innerHTML =
+                    (meta.tagline ? '<div class="tagline">' + esc(meta.tagline) + '</div>' : '') +
+                    (chips.length ? '<div class="chips">' + chips.map(function (c) { return '<span class="chip">' + esc(c) + '</span>'; }).join("") + '</div>' : '') +
+                    '<p>' + esc(meta.overview) + '</p>';
+            } else {
+                document.getElementById("md-desc").textContent = "Keine Beschreibung zu diesem Titel gefunden.";
             }
-            if (d && d.tmdb && d.tmdb.imdb_id) {
-                var ib = document.getElementById("md-imdb");
-                if (ib) ib.setAttribute("data-imdb-id", d.tmdb.imdb_id);
-            }
-        } catch (eMeta) {}
-    });
+        });
+    } else {
+        document.getElementById("md-desc").textContent = "Dieser Anbieter liefert keine Inhaltsbeschreibung für diesen Titel.";
+    }
 }
 
 function openSeriesDetail(serie) {
@@ -4487,8 +4510,10 @@ function hlsConfig(kind) {
            laengst abgelaufen (403). Deshalb: nur ein Segment Abstand zum
            Live-Ende, und startPosition:-1 springt sofort dorthin (siehe
            startPlayback). */
-        liveSyncDurationCount: 1,
-        liveMaxLatencyDurationCount: 4,
+        /* Puffer gegen Hakeligkeit: 3 statt 1 Segment Abstand zum Live-Rand,
+           damit hls.js nicht bei jeder Netz-Schwankung sofort in Rebuffer faellt. */
+        liveSyncDurationCount: 3,
+        liveMaxLatencyDurationCount: 6,
         /* Schneller ans Bild: Manifest/Level schneller aufgeben und frueher
            neu versuchen, statt bis zu 20 s auf Default-Timeouts zu warten. */
         manifestLoadingTimeOut: 8000,
@@ -4678,8 +4703,9 @@ function playHlsJs(url, cb, video) {
 function startPlayback() {
     var cb = state.currentPlayback;
     show("view-player");
-    document.getElementById("player-title").textContent = cb.title;
+    document.getElementById("player-title").textContent = cleanDisplayTitle(cb.title);
     var video = document.getElementById("video");
+    video.controls = false;
 
     if (state.hls) { try { state.hls.destroy(); } catch (e) {} state.hls = null; }
     /* Vorheriges natives Setup sauber ausraeumen */
@@ -4741,7 +4767,15 @@ function startPlayback() {
         };
     }
 
-    showOsd();
+    var osd = document.getElementById("osd");
+    if (osd) osd.classList.remove("hidden");
+    /* OSD beim Senderwechsel/Start einblenden, sobald das erste Videobild laeuft */
+    var videoStartOsd = function () {
+        showOsd(5000);
+    };
+    video.addEventListener("playing", videoStartOsd, { once: true });
+    video.addEventListener("loadedmetadata", videoStartOsd, { once: true });
+    showOsd(5000);
     state.creditsShown = false;
     if (cb.kind === "live") startWatchdog(); else stopWatchdog();
 }
@@ -4772,6 +4806,9 @@ function osdZu() {
     state.osdTicker = null;
     var osd = document.getElementById("osd");
     if (osd) osd.classList.add("hidden");
+    /* Kopfzeile (Titel/Zurueck) verschwindet mit dem OSD */
+    var vp = document.getElementById("view-player");
+    if (vp) vp.classList.remove("ui-visible");
 }
 
 function updateOsdData() {
@@ -4782,44 +4819,109 @@ function updateOsdData() {
     var prog = document.getElementById("osd-progress");
     var links = document.getElementById("osd-elapsed");
     var rechts = document.getElementById("osd-remain");
+    var sub = document.getElementById("osd-sub");
+    var epgBox = document.getElementById("osd-epg");
+    var nowTime = document.getElementById("osd-now-time");
+    var nowTitle = document.getElementById("osd-now-title");
+    var nowEnd = document.getElementById("osd-now-end");
+    var nextEl = document.getElementById("osd-next");
     document.getElementById("osd-clock").textContent = new Date().toTimeString().slice(0, 5);
 
     if (cb.kind === "live") {
-        var nn = cb.channel ? nowNext(cb.channel) : null;
-        document.getElementById("osd-epg").innerHTML = (nn && nn.now) ? epgLine(nn.now, nn.next) : "";
-        if (nn && nn.now && nn.now.stop > nn.now.start) {
-            bar.classList.remove("hidden");
-            var teil = (Date.now() - nn.now.start) / (nn.now.stop - nn.now.start);
-            prog.style.width = Math.min(100, Math.max(0, Math.round(teil * 100))) + "%";
-            links.textContent = hhmm(nn.now.start) + " – " + hhmm(nn.now.stop);
-            rechts.textContent = "noch " + fmtRestMs(nn.now.stop);
+        var ch = cb.channel || null;
+        var teile = [];
+        if (ch && ch.num) teile.push("Kanal " + ch.num);
+        if (ch && ch.categoryName) teile.push(ch.categoryName);
+        sub.textContent = teile.join("  ·  ");
+        if (teile.length) sub.classList.remove("hidden"); else sub.classList.add("hidden");
+
+        var nn = ch ? nowNext(ch) : null;
+        epgBox.classList.remove("hidden");
+        if (nn && nn.now) {
+            nowTime.textContent = hhmm(nn.now.start);
+            nowTitle.textContent = nn.now.title || "";
+            nowEnd.textContent = nn.now.stop
+                ? (hhmm(nn.now.stop) + "  ·  noch " + fmtRestMs(nn.now.stop))
+                : "";
+            if (nn.now.stop > nn.now.start) {
+                bar.classList.remove("hidden");
+                var teil = (Date.now() - nn.now.start) / (nn.now.stop - nn.now.start);
+                prog.style.width = Math.min(100, Math.max(0, Math.round(teil * 100))) + "%";
+            } else {
+                bar.classList.add("hidden");
+            }
+            if (nn.next && nn.next.title) {
+                nextEl.textContent = "Danach:  " + hhmm(nn.next.start) + "  " + nn.next.title;
+                nextEl.classList.remove("hidden");
+            } else {
+                nextEl.classList.add("hidden");
+            }
         } else {
+            nowTime.textContent = "";
+            nowTitle.textContent = "Kein EPG für diesen Kanal";
+            nowEnd.textContent = "";
             bar.classList.add("hidden");
-            links.textContent = "LIVE";
-            rechts.textContent = "";
+            nextEl.classList.add("hidden");
         }
+        links.textContent = "";
+        rechts.textContent = "";
     } else {
+        sub.classList.add("hidden");
+        epgBox.classList.add("hidden");            /* VOD: kein EPG, nur Balken */
         var d = video.duration || 0, t = video.currentTime || 0;
-        document.getElementById("osd-epg").innerHTML = "";
+        bar.classList.remove("hidden");
         if (d > 0) {
-            bar.classList.remove("hidden");
             prog.style.width = Math.min(100, Math.round(t / d * 100)) + "%";
-            links.textContent = fmtMs(t * 1000) + " von " + fmtMs(d * 1000);
+            var pauseMark = video.paused ? " · ⏸" : "";
+            links.textContent = fmtMs(t * 1000) + " von " + fmtMs(d * 1000) + pauseMark;
             rechts.textContent = "-" + fmtMs((d - t) * 1000);
         } else {
-            bar.classList.add("hidden");
-            links.textContent = fmtMs(t * 1000);
+            prog.style.width = "0%";
+            links.textContent = fmtMs(t * 1000) + (video.paused ? " · ⏸" : "");
             rechts.textContent = "";
         }
     }
 }
 
-function showOsd() {
+function cleanDisplayTitle(t) {
+    if (!t) return "";
+    var s = String(t).trim();
+    var prev = "";
+    while (prev !== s) {
+        prev = s;
+        /* 1. Klammer-Tags/Prefixe: [DE], (DE), |DE|, [4K], [FHD], etc. */
+        s = s.replace(/^(?:\[[^\]]{1,10}\]|\([^\)]{1,10}\)|\|[^\|]{1,10}\|)\s*/i, "");
+        /* 2. 2-4 Buchstaben Laenderkuerzel mit Trennzeichen: DE -, TR :, UK |, USA /, etc. */
+        s = s.replace(/^[A-Za-z]{2,4}\s*[-:|/•~]\s*/, "");
+        /* 3. 2 Buchstaben Laenderkuerzel direkt mit Bindestrich (z.B. DE-RTL, aber nicht DELAY) */
+        s = s.replace(/^[A-Za-z]{2}-(?!([A-Za-z]{3,}\b))/, "");
+    }
+    return s.trim() || t;
+}
+
+function showOsd(dauerMs) {
     var cb = state.currentPlayback;
     if (!cb) return;
     var osd = document.getElementById("osd");
     osd.classList.remove("hidden");
-    document.getElementById("osd-title").textContent = cb.title;
+    /* Kopfzeile (Titel + Zurueck) erscheint zusammen mit dem OSD */
+    var vp = document.getElementById("view-player");
+    if (vp) vp.classList.add("ui-visible");
+    document.getElementById("osd-title").textContent = cleanDisplayTitle(cb.title);
+    /* Senderlogo im festen Feld (immer gleiche Groesse) */
+    var logoBox = document.getElementById("osd-logo-box");
+    var logoImg = document.getElementById("osd-logo");
+    if (logoBox && logoImg) {
+        var src = (cb.channel && cb.channel.stream_icon) ? cb.channel.stream_icon : "";
+        logoImg.onerror = function () { logoBox.classList.add("hidden"); };
+        if (src) {
+            if (logoImg.getAttribute("src") !== src) logoImg.setAttribute("src", src);
+            logoBox.classList.remove("hidden");
+        } else {
+            logoImg.removeAttribute("src");
+            logoBox.classList.add("hidden");
+        }
+    }
     clearTimeout(state.osdTimer);
     clearTimeout(state.osdTicker);
     updateOsdData();
@@ -4830,7 +4932,7 @@ function showOsd() {
         updateOsdData();
         state.osdTicker = setTimeout(tick, 1000);
     }, 1000);
-    state.osdTimer = setTimeout(osdZu, 8000);
+    state.osdTimer = setTimeout(osdZu, dauerMs || 5000);
 }
 
 /* ---------------------------------------------------------------------
@@ -6394,6 +6496,43 @@ function init() {
         state.providers = []; state.token = null;
         show("view-pairing");
     };
+    /* Cache & EPG neu laden (v1.5.203) */
+    var btnCache = document.getElementById("btn-cache-clear");
+    if (btnCache) btnCache.onclick = function () {
+        btnCache.textContent = "Lösche…";
+        btnCache.disabled = true;
+        /* 1. EPG und Listen im Speicher verwerfen */
+        state.xmltv = null;
+        state.channels = []; state.categories = [];
+        state.vodMovies = []; state.vodCategories = [];
+        state.seriesShows = []; state.seriesCategories = [];
+        state.selectedSeriesCat = null; state.selectedMovieCat = null;
+        /* 2. IndexedDB leeren */
+        function loescheIdb(cb2) {
+            try {
+                var rq = indexedDB.deleteDatabase("smartys-cache");
+                rq.onsuccess = function () { cb2(); };
+                rq.onerror = function () { cb2(); };
+                rq.onblocked = function () { cb2(); };
+            } catch (e) { cb2(); }
+        }
+        loescheIdb(function () {
+            /* 3. Neu laden */
+            show("view-loading");
+            loadAll().then(function () {
+                show("view-home");
+                if (state.tab === "series") loadSeries().then(renderSeries).catch(function(){});
+                else if (state.tab === "movies") loadVod().then(renderMovies).catch(function(){});
+                loadXmltv().catch(function(){});
+                btnCache.textContent = "Cache leeren";
+                btnCache.disabled = false;
+            }).catch(function () {
+                show("view-home");
+                btnCache.textContent = "Cache leeren";
+                btnCache.disabled = false;
+            });
+        });
+    };
     document.getElementById("btn-back").onclick = function () {
         stopPlayback();
         show("view-home");
@@ -7076,6 +7215,40 @@ function init() {
            (keine feste Dauer). */
         if (state.currentView === "view-player") {
             var kp = e.keyCode;
+            /* 1.5.203: Bei offenem OSD / Topbar kann mit Pfeiltaste HOCH (38)
+               oder LINKS (37 im Live-TV) der "Zurück"-Knopf fokussiert werden,
+               bzw. mit RUNTER (40) wieder defokussiert werden. */
+            var btnB = document.getElementById("btn-back");
+            var vpEl = document.getElementById("view-player");
+            var uiOffen = vpEl && vpEl.classList.contains("ui-visible");
+
+            if (uiOffen && btnB) {
+                if (kp === 38 || (kp === 37 && state.currentPlayback && state.currentPlayback.kind === "live")) {
+                    /* Nach oben oder links -> Zurück-Knopf anspringen */
+                    btnB.focus();
+                    if (typeof showOsd === "function") showOsd(8000);
+                    e.preventDefault();
+                    return;
+                }
+                if (kp === 40 && document.activeElement === btnB) {
+                    /* Nach unten -> Fokus von Zurück-Knopf lösen */
+                    btnB.blur();
+                    e.preventDefault();
+                    return;
+                }
+            }
+
+            /* Medientasten steuern die Wiedergabe */
+            if (kp === 415 || kp === 19 || kp === 179) {
+                var vpp = document.getElementById("video");
+                if (vpp) {
+                    if (vpp.paused) { try { vpp.play(); } catch (e1) {} }
+                    else { try { vpp.pause(); } catch (e2) {} }
+                }
+                showOsd();
+                e.preventDefault();
+                return;
+            }
             if (kp !== 37 && kp !== 39) return;
             var vp = document.getElementById("video");
             var cbp = state.currentPlayback;
@@ -7268,7 +7441,7 @@ function init() {
         }
         if (state.currentView === "view-player" && (e.keyCode === 13 || e.keyCode === 29443)) {
             var osd = document.getElementById("osd");
-            if (osd.classList.contains("hidden")) showOsd(); else osd.classList.add("hidden");
+            if (osd.classList.contains("hidden")) showOsd(5000); else osdZu();
         }
     });
 
