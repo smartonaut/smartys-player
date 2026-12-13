@@ -6,7 +6,7 @@ Live-TV, Filmen und Serien, EPG, Suche, Jellyfin-Anbindung und Kamera-Ansicht.
 Reines HTML/CSS/JavaScript, kein Framework, kein Build-Schritt — das Widget wird
 in Tizen Studio gepackt und als `.wgt` installiert.
 
-**Aktuelle Version:** 1.5.192 (`config.xml` → `<widget version>`, `js/app.js` → `APP_VERSION`)
+**Aktuelle Version:** 1.5.207 (`config.xml` → `<widget version>`, `js/app.js` → `APP_VERSION`)
 
 ## Funktionen
 
@@ -28,7 +28,7 @@ in Tizen Studio gepackt und als `.wgt` installiert.
 3. Paket installieren:
 
 ```bash
-tizen install -n SmartysIPTV-tizen-1.5.192.wgt -t <Geräte-ID>
+tizen install -n SmartysIPTV-tizen-1.5.207.wgt -t <Geräte-ID>
 tizen run -p SmartysIPT.SmartysIPTV -t <Geräte-ID>
 ```
 

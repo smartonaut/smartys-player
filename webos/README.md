@@ -1,6 +1,6 @@
 # Smartys IPTV — LG webOS App
 
-Native IPTV-App für LG Smart TVs (webOS) — Parität zu Android v0.8.31 und Desktop 2.0.0.
+Native IPTV-App für LG Smart TVs (webOS) — Parität zu Android 0.8.56 und Desktop 2.4.2.
 
 ## Features
 
@@ -23,7 +23,7 @@ Native IPTV-App für LG Smart TVs (webOS) — Parität zu Android v0.8.31 und De
 1. Kostenloses LG-Developer-Konto auf <https://webostv.developer.lge.com/> anlegen
 2. App „Developer Mode" aus dem LG Content Store installieren, mit dem Konto
    anmelden, „Dev Mode Status" = ON, danach „Key Server" = ON
-3. `com.smartys.iptv_<version>_all.ipk` per `ares-install` oder webOS Dev Manager
+3. `com.smartys.tech_<version>_all.ipk` per `ares-install` oder webOS Dev Manager
    installieren (IP + Passcode stehen in der Developer-Mode-App)
 4. Details: [INSTALLATION.md](INSTALLATION.md)
 
