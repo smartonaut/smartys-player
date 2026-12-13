@@ -8,12 +8,12 @@ Alle Plattformen auf einen Funktionsstand gebracht:
 |-----------|---------|---------|
 | Linux Desktop (deb/rpm) | **2.4.2** | [desktop/CHANGELOG.md](https://github.com/smartonaut/smartys-player/blob/main/desktop/CHANGELOG.md) |
 | Windows Desktop (.msi) | **2.4.2** | [desktop/CHANGELOG.md](https://github.com/smartonaut/smartys-player/blob/main/desktop/CHANGELOG.md) |
-| LG webOS | **1.5.80** | [webos/CHANGELOG.md](https://github.com/smartonaut/smartys-player/blob/main/webos/CHANGELOG.md) |
+| LG webOS | **1.5.96** (ausgeliefert 1.5.93) | [webos/CHANGELOG.md](https://github.com/smartonaut/smartys-player/blob/main/webos/CHANGELOG.md) |
 | Samsung Tizen | **1.5.207** | [tizen/CHANGELOG.md](https://github.com/smartonaut/smartys-player/blob/main/tizen/CHANGELOG.md) |
-| Android TV / FireTV | **0.8.53** (Build 72) | [firetv/CHANGELOG.md](https://github.com/smartonaut/smartys-player/blob/main/firetv/CHANGELOG.md) |
-| Enigma2 | **0.5.16** | [enigma2/CHANGELOG.md](https://github.com/smartonaut/smartys-player/blob/main/enigma2/CHANGELOG.md) |
+| Android TV / FireTV | **0.8.56** (Build 75) | [firetv/CHANGELOG.md](https://github.com/smartonaut/smartys-player/blob/main/firetv/CHANGELOG.md) |
+| Enigma2 | **0.5.44** | [enigma2/CHANGELOG.md](https://github.com/smartonaut/smartys-player/blob/main/enigma2/CHANGELOG.md) |
 | iOS | private Beta | — |
-| Android handy | in Portierung | — |
+| Android handy | **0.8.10** | — |
 
 **Funktionen des gemeinsamen Stands:**
 - **Panel-EPG-Fallback überall:** fehlende Sender (VOX, sixx, 3sat, arte …) kommen aus `panel.smartys.tech/epg/DE.xml`, auch wenn der Provider EPG liefert — Provider-Daten haben Vorrang

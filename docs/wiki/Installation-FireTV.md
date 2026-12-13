@@ -27,7 +27,7 @@ Fertig fürs Einrichten: **[Nutzeranleitung mit Panel-Setup](Installation-FireTV
 
 ### Download + Installation
 1. **Downloads-App** auf dem Fire TV öffnen (oder Browser)
-2. APK direkt von [player.smartys.tech](https://player.smartys.tech/download/player) laden — aktuell `0.8.53` / Build 72
+2. APK direkt von [player.smartys.tech](https://player.smartys.tech/download/player) laden — aktuell `0.8.56` / Build 75
 3. Beim ersten Öffnen: **„Apps aus unbekannten Quellen"** erlauben
 4. APK öffnen → **Installieren** → fertig
 
