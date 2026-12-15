@@ -5,3 +5,7 @@ js/geraet.js
 *.wgt
 *.apk
 node_modules/
+# Editor-/Arbeitsstaende bleiben lokal
+*.bak
+*.bak*
+*.pre-*

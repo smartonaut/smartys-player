@@ -49,10 +49,10 @@ Alternativ in `~/.webos/ose/novacom-devices.json` manuell eintragen.
 
 ## 4. IPK installieren
 
-Die aktuelle **IPK 1.5.96** von [player.smartys.tech](https://player.smartys.tech/download/player_webos) laden und:
+Die aktuelle **IPK 1.6.5** von [player.smartys.tech](https://player.smartys.tech/download/player_webos) laden und:
 
 ```bash
-ares-install --device tv com.smartys.tech_1.5.96_all.ipk
+ares-install --device tv com.smartys.tech_1.6.5_all.ipk
 ```
 
 Danach prüfen:

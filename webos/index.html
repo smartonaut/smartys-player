@@ -239,6 +239,38 @@
                         <button id="btn-pv" class="btn-ghost">Umschalten</button>
                     </div>
                     <div class="settings-row">
+                        <span>Filmansicht</span>
+                        <span id="mv-status" class="settings-val"></span>
+                        <button id="btn-movieview" class="btn-ghost">Umschalten</button>
+                    </div>
+                    <div class="settings-row">
+                        <span>Panel-Zugang (Line ändern)</span>
+                        <span id="panel-login-status" class="settings-val"></span>
+                    </div>
+                    <div id="panel-login-panel" style="padding:10px 0 18px">
+                        <div class="settings-row">
+                            <span>Player-ID (MAC)</span>
+                            <span id="panel-player-id" class="settings-val" style="font-family:ui-monospace,monospace;color:#FFC94D"></span>
+                        </div>
+                        <div class="settings-row">
+                            <span>Passwort</span>
+                            <span id="panel-pairing-pw" class="settings-val" style="font-family:ui-monospace,monospace;color:#FFC94D"></span>
+                        </div>
+                        <div style="display:flex;gap:24px;align-items:center;margin-top:10px">
+                            <div id="panel-login-qr" style="background:#fff;padding:10px;border-radius:12px;min-width:120px;min-height:120px"></div>
+                            <div style="color:#8FA3C8;font-size:16px;line-height:1.5">
+                                QR mit dem Handy scannen oder<br>
+                                <b style="color:#E8EEFC">panel.smartys.tech</b> öffnen und mit<br>
+                                Player-ID + Passwort anmelden.<br>
+                                Danach hier <b style="color:#E8EEFC">„Line neu laden“</b>.
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:10px;margin-top:12px">
+                            <button id="btn-panel-reload" class="btn-primary small">Line neu laden</button>
+                        </div>
+                        <div id="panel-login-msg" class="msg"></div>
+                    </div>
+                    <div class="settings-row">
                         <span>Programmnummern in der Senderliste</span>
                         <span id="num-status" class="settings-val"></span>
                         <button id="btn-nums" class="btn-ghost">Umschalten</button>
@@ -425,7 +457,7 @@
             <div class="trailer-wrap">
                 <div class="trailer-top">
                     <button id="btn-trailer-back" class="btn-ghost">← Zurück</button>
-                    <div class="trailer-hint">Bild bleibt dunkel? Zurück drücken — QR-Code zum Handy!</div>
+                    <div id="trailer-hint" class="trailer-hint">Bild bleibt dunkel? Zurück drücken — QR-Code zum Handy!</div>
                 </div>
                 <iframe id="trailer-frame" class="trailer-frame" allowfullscreen></iframe>
                 <div id="trailer-qr" class="trailer-qr hidden"></div>
@@ -470,5 +502,27 @@
     <script src="js/i18n.js"></script>
     <script src="js/i18n.keys.js"></script>
     <script src="js/app.js"></script>
+    <script>
+    /* 1.5.97 (P2-19): Flex-'gap' existiert erst ab Chrome 84 — webOS 6.x
+       bringt Chrome 79 (C1/2021). Ohne Kennzeichnung fallen alle Flex-
+       Abstaende weg; css/style.css enthaelt deshalb Margin-Fallbacks,
+       die nur mit dieser Klasse greifen (grid-gap kann Chrome 79,
+       Raster sind nicht betroffen). */
+    (function () {
+        try {
+            var d = document.createElement("div");
+            d.style.cssText = "display:flex;gap:4px;position:absolute;visibility:hidden;left:-9999px;top:0";
+            var a = document.createElement("div"); a.style.width = "10px";
+            var b = document.createElement("div"); b.style.width = "10px";
+            d.appendChild(a); d.appendChild(b);
+            document.body.appendChild(d);
+            var funktioniert = (b.getBoundingClientRect().left - a.getBoundingClientRect().right) === 4;
+            document.body.removeChild(d);
+            if (!funktioniert) document.documentElement.className += " no-flexgap";
+        } catch (e) {
+            document.documentElement.className += " no-flexgap";   /* im Zweifel lieber Margins */
+        }
+    })();
+    </script>
 </body>
 </html>

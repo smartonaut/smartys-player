@@ -2,19 +2,35 @@
 
 Detaillierte Versionlog je Plattform in den Unterordnern.
 
-## Aktuelle Versionen (Stand 13.12.2026)
+## Aktuelle Versionen (Stand 15.12.2026)
 
 | Plattform | Version | Details |
 |-----------|---------|---------|
 | Linux Desktop (deb/rpm) | **2.4.2** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
 | Windows Desktop (.msi) | **2.4.2** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
-| LG webOS | **1.5.96** ausgeliefert (Nacht 13./14.12.) | [webos/CHANGELOG.md](webos/CHANGELOG.md) |
+| LG webOS | **1.6.5** ausgeliefert (15.12.2026) | [webos/CHANGELOG.md](webos/CHANGELOG.md) |
 | Samsung Tizen | **1.5.207** | [tizen/CHANGELOG.md](tizen/CHANGELOG.md) |
-| Android TV / FireTV | **0.8.56** (Build 75) | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
+| Android TV / FireTV | **0.8.57** (Build 76) | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
 | Enigma2 (Sat/Box, SF8008, VU+) | **0.5.44** | [enigma2/CHANGELOG.md](enigma2/CHANGELOG.md) |
 | iOS | private Beta | [ios/CHANGELOG.md](ios/CHANGELOG.md) |
 | Android Handy | **0.8.10** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
 | Fire TV Lite (alte Sticks) | **0.1.19** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
+
+## 15.12.2026 — webOS 1.6.5 ausgeliefert (VOD-Timeout auf webOS)
+
+- **LG webOS 1.6.5** ist ausgeliefert (IPK `com.smartys.tech_1.6.5_all.ipk`,
+  800.966 B, MD5 `29c8fd20…`): Filme und Serien laden wieder — webOS brach die
+  grossen `get_vod_streams`-/`get_series`-Antworten nach 15 s ab (Timeout 60 s,
+  Live-Listen 30 s); am Geraet mit 36.728 Filmen und 8.891 Serien belegt.
+- Basis wieder der als stabil erprobte Qwen-Stand: Filmansicht „Vorschau Style“
+  (fokussiertes Cover auf 16:9 mit Tonvorschau) aktiv, Coverwand als Umschalter,
+  Panel-Zugang in den Einstellungen, Zurueck aus einem Stream fuehrt in die Liste.
+- Zwischenbauten 1.6.03 (VOD-Timeout) und 1.6.05 (Qwen-Revert) sind im
+  webos/CHANGELOG dokumentiert; die 1.6.5 fasst sie zusammen.
+- Registry `apps.json` (player_webos), Downloadseite und Installationsseite
+  (8 Stellen, 782 KB) auf 1.6.5; WebOS-Quellbaum **webos/** im Repo auf 1.6.5.
+- Android/FireTV-Tabelle auf den tatsaechlich ausgelieferten Stand 0.8.57
+  (Build 76) korrigiert (war noch 0.8.56).
 
 ## 13.12.2026 (Nacht) — webOS 1.5.96 ausgeliefert, Enigma2-Registry korrigiert
 
