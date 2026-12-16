@@ -2,7 +2,7 @@
 
 Detaillierte Versionlog je Plattform in den Unterordnern.
 
-## Aktuelle Versionen (Stand 15.12.2026)
+## Aktuelle Versionen (Stand 16.12.2026)
 
 | Plattform | Version | Details |
 |-----------|---------|---------|
@@ -15,6 +15,22 @@ Detaillierte Versionlog je Plattform in den Unterordnern.
 | iOS | private Beta | [ios/CHANGELOG.md](ios/CHANGELOG.md) |
 | Android Handy | **0.8.10** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
 | Fire TV Lite (alte Sticks) | **0.1.19** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
+
+## 16.12.2026 — firetv-Quellbaum auf 0.8.57 nachgezogen, Android-Versionslog ergaenzt
+
+- **firetv/** spiegelt jetzt den Quellbaum, der ausgeliefert wird: tv-Flavor
+  **0.8.57 (Build 76)**, handy 0.8.10, lite 0.1.19 (vorher 0.8.56/75). Der
+  Qwen-Rework lag seit 14.12. nur im Build-Repo; damit ist der ausgelieferte
+  Stand erstmals oeffentlich nachvollziehbar.
+- Neu im Baum: `app/proguard-rules.pro` (R8 aktiv), `LogMask.kt`,
+  `CategoryPrefsTest.kt`.
+- **Android-Versionslog nachgetragen** (Forum, Thread „Smartys M3U Player"):
+  die 0.8.57 (14.12.) stand bisher nicht im Versionslog, obwohl sie seit dem
+  14.12. der offizielle Download ist. Beitrag mit APK-Groesse, MD5 und
+  Geraetebeleg (Cube 192.168.4.247: `versionName 0.8.57`, `versionCode 76`).
+- Nicht mitkopiert: `build/`, `.gradle/`, `backups/`, Artefakte (`*.apk`),
+  `keystore.properties`, `keystore/`, `firma.properties`, `.env*` und die
+  Website-Kopien (`site-*`).
 
 ## 15.12.2026 — webOS 1.6.5 ausgeliefert (VOD-Timeout auf webOS)
 
