@@ -329,6 +329,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun movieUrlFor(movie: VodStream): String =
         Jellyfin.filmUrl(providerAt(movie.providerIndex), movie.streamId, movie.containerExtension)
 
+    /** Kurzbeschreibung aus dem Xtream-VOD-Info der eigenen Line, gecacht. */
+    private val plotCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+    suspend fun moviePlot(movie: VodStream): String? {
+        plotCache[movie.streamId]?.let { return it.ifBlank { null } }
+        val c = providerAt(movie.providerIndex) ?: return null
+        val a = apis.getOrNull(movie.providerIndex) ?: api ?: return null
+        val plot = runCatching {
+            a.vodInfo(c.user, c.pass, vodId = movie.streamId)
+                .info?.get("plot") as? String
+        }.getOrNull()?.trim().orEmpty()
+        plotCache[movie.streamId] = plot
+        return plot.ifBlank { null }
+    }
+
     /** Episoden-URL ueber die EIGENE Line der Serie. */
     fun episodeUrlFor(show: SeriesStream, ep: SeriesEpisode): String =
         Jellyfin.folgeUrl(providerAt(show.providerIndex), ep.id, ep.containerExtension)

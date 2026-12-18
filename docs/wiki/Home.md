@@ -18,16 +18,16 @@
 | Plattform | Aktuelle Paketversion | Download / Anleitung |
 |---|---:|---|
 | Windows 10/11 x64 | **2.4.2** | [MSI](https://github.com/smartonaut/smartys-iptv-desktop/releases/download/v2.4.2/SmartysIPTV-2.4.2.msi) · [Anleitung](Installation-Desktop-Windows) |
-| Linux Debian/Ubuntu | **2.4.2** | [DEB](https://github.com/smartonaut/smartys-iptv-desktop/releases/download/v2.4.2/smartysiptv_2.4.2-1_amd64.deb) · [Anleitung](Installation-Desktop-Linux) |
-| Linux Fedora/RHEL/openSUSE | **2.4.2** | [RPM](https://github.com/smartonaut/smartys-iptv-desktop/releases/download/v2.4.2/smartysiptv-2.4.2-1.x86_64.rpm) · [Anleitung](Installation-Desktop-Linux) |
-| Android TV / Fire TV | **0.8.57**, Build 76 | [APK](https://player.smartys.tech/download/player) · [Anleitung](Installation-FireTV) |
-| LG webOS | **1.6.5** | [IPK](https://player.smartys.tech/download/player_webos) · [Anleitung](Installation-webOS) |
-| Samsung Tizen | **1.5.207** | [WGT](https://player.smartys.tech/download/player_tizen) · [Anleitung](Installation-Tizen) |
-| Enigma2 | **0.5.44** | [Downloadseite](https://player.smartys.tech/#enigma2) |
+| Linux Debian/Ubuntu | **2.4.3** | [DEB](https://player.smartys.tech/download/player_deb) · [Anleitung](Installation-Desktop-Linux) |
+| Linux Fedora/RHEL/openSUSE | **2.4.3** | [RPM](https://player.smartys.tech/download/player_rpm) · [Anleitung](Installation-Desktop-Linux) |
+| Android TV / Fire TV | **0.8.58**, Build 77 | [APK](https://player.smartys.tech/download/player) · [Anleitung](Installation-FireTV) |
+| LG webOS | **1.6.6** | [IPK](https://player.smartys.tech/download/player_webos) · [Anleitung](Installation-webOS) |
+| Samsung Tizen | **1.5.208** | [WGT](https://player.smartys.tech/download/player_tizen) · [Anleitung](Installation-Tizen) |
+| Enigma2 | **0.5.45** | [Downloadseite](https://player.smartys.tech/#enigma2) |
 | Android Smartphone | **0.8.10** | [APK und Anleitung](Installation-Mobile) |
 | iPhone / iPad | Alpha, CI-Build | [Sideloading-Anleitung](Installation-Mobile) |
 
-### Warum nicht überall „2.4.2“ steht
+### Warum nicht überall „2.4.3“ steht
 
 Die Plattformen haben **unterschiedliche Paket- und Versionshistorien**. „Gemeinsamer Funktionsstand“ bedeutet gleiche IPTV-Kernfunktionen und EPG-Logik — nicht, dass eine Android- oder TV-App nachträglich auf eine niedrigere Desktop-Versionsnummer zurückgestuft wird. Maßgeblich sind die Nummern in der obigen Tabelle und im **[Changelog](Changelog)**.
 

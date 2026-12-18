@@ -1,6 +1,8 @@
 package com.smartys.iptv
 
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.zIndex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
@@ -9,7 +11,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed as rowItemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -70,7 +76,9 @@ fun MovieGrid(
     var searchArmed by remember { mutableStateOf(false) }
     var searchFocused by remember { mutableStateOf(false) }
     val searchFieldFocus = remember { FocusRequester() }
-    val gridState = rememberLazyGridState()
+    val gridState = rememberLazyListState()
+    val coverGridState = rememberLazyGridState()
+    val netflixStyle = MovieViewPrefs.state.value
     val restoreFocus = remember { androidx.compose.ui.focus.FocusRequester() }
 
     val compact = LocalConfiguration.current.screenWidthDp < 1000
@@ -80,6 +88,9 @@ fun MovieGrid(
     // scrollt Compose nur das Minimum und man sieht die Titel der Zeile darueber
     // plus angeschnittene Cover der aktuellen.
     var focusedIdx by remember { mutableStateOf(-1) }
+    // Nur die fokussierte Kachel wird auf 16:9 aufgezogen; die vorherige
+    // faellt automatisch auf ihr normales Hochkant-Cover zurueck.
+    var expandedId by remember { mutableStateOf<String?>(null) }
     val shown = remember(movies, selectedCategory, searchQuery, catMenuRefresh) {
         var list = movies
         if (selectedCategory != null) list = list.filter { it.categoryId == selectedCategory }
@@ -94,44 +105,20 @@ fun MovieGrid(
     // Ruecksprung aus der Detailseite: zum zuletzt geoeffneten Film scrollen + fokussieren
     val restoreIdx = shown.indexOfFirst { it.streamId == focusRestoreId }
 
-    // Zeile nachfuehren: ist die fokussierte Karte nicht komplett im Blick
-    // (unten abgeschnitten), dann die GESAMTE Zeile an den oberen Rand holen.
-    // Sonst zeigt der Stick die Titel der Zeile darueber plus halbe Cover.
-    //
-    // WICHTIG: nur beim WECHSEL der Zeile scrollen. Innerhalb einer Zeile
-    // (links/rechts durch die 4 Cover) darf nichts passieren — sonst wird bei
-    // jedem Schritt erneut animiert und das Bild huepft hoch und runter.
-    var lastRowTop by remember { mutableStateOf(-1) }
-    LaunchedEffect(focusedIdx, shown.size) {
-        if (focusedIdx < 0) return@LaunchedEffect
-        val info = gridState.layoutInfo
-        val item = info.visibleItemsInfo.firstOrNull { it.index == focusedIdx }
-            ?: return@LaunchedEffect
-        val top = item.offset.y
-        // Zeilenanfang = kleinster Index mit derselben y-Position
-        val rowTop = info.visibleItemsInfo
-            .filter { it.offset.y == top }
-            .minOfOrNull { it.index } ?: focusedIdx
-        if (rowTop == lastRowTop) return@LaunchedEffect
-        lastRowTop = rowTop
-        // Bedingungslos: bei jedem Zeilenwechsel steht die Zeile danach oben.
-        // Vorher hing das an "ist die Karte abgeschnitten?" — bei Cover 1 war sie
-        // knapp sichtbar, also wurde nicht gescrollt; sobald Compose bei Cover 2
-        // nachschob, kamen die Titel der Zeile darueber herein.
-        runCatching { gridState.animateScrollToItem(rowTop) }
-    }
+
     val firstCatFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     // NUR beim Einstieg/Ruecksprung laufen, nicht bei jeder Aenderung der Liste:
     // vorher stand shown.size im Key — dann hat jeder getippte Buchstabe im Suchfeld
     // die Liste gefiltert, den Effekt neu gestartet und den Fokus nach 150 ms aufs
     // Kategoriemenue gezogen. Ergebnis: nur ein Buchstabe landete im Feld.
     val fokusSperre = searchArmed || searchFocused
-    LaunchedEffect(focusRestoreId) {
+    LaunchedEffect(focusRestoreId, netflixStyle) {
         if (fokusSperre) return@LaunchedEffect
         if (restoreIdx >= 0) {
             kotlinx.coroutines.delay(150)
             runCatching {
-                gridState.scrollToItem(restoreIdx.coerceAtLeast(0))
+                if (netflixStyle) gridState.scrollToItem(restoreIdx.coerceAtLeast(0))
+                else coverGridState.scrollToItem(restoreIdx.coerceAtLeast(0))
                 restoreFocus.requestFocus()
             }
         } else {
@@ -193,6 +180,8 @@ fun MovieGrid(
             Spacer(Modifier.width(14.dp))
             TextButton(onClick = onBack) { Text("←", fontSize = 22.sp, color = Color(0xFF8FA3C8)) }
             TextButton(onClick = onOpenSettings) { Text("⚙", fontSize = 22.sp, color = Color(0xFF8FA3C8)) }
+            Spacer(Modifier.width(12.dp))
+            LogoBadge(34)
         }
 
         LaunchedEffect(searchArmed) { if (searchArmed) { kotlinx.coroutines.delay(100); runCatching { searchFieldFocus.requestFocus() } } }
@@ -246,9 +235,33 @@ fun MovieGrid(
                             fontSize = 15.sp
                         )
                     }
+                } else if (netflixStyle) LazyRow(
+                    state = gridState,
+                    contentPadding = PaddingValues(24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.Top,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    rowItemsIndexed(shown, key = { _, m -> m.streamId }) { myIdx, movie ->
+                        val isRestore = movie.streamId == focusRestoreId
+                        MovieCard(
+                            vm = vm,
+                            movie = movie,
+                            onClick = { onOpen(movie) },
+                            focusRequester = if (isRestore) restoreFocus else null,
+                            expanded = movie.streamId == expandedId,
+                            onFocus = {
+                                focusedIdx = myIdx
+                                expandedId = movie.streamId
+                            },
+                            onBlur = {
+                                if (expandedId == movie.streamId) expandedId = null
+                            }
+                        )
+                    }
                 } else LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 160.dp),
-                    state = gridState,
+                    state = coverGridState,
                     contentPadding = PaddingValues(24.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -261,6 +274,7 @@ fun MovieGrid(
                             movie = movie,
                             onClick = { onOpen(movie) },
                             focusRequester = if (isRestore) restoreFocus else null,
+                            expanded = false,
                             onFocus = { focusedIdx = myIdx }
                         )
                     }
@@ -276,25 +290,37 @@ fun MovieCard(
     movie: VodStream,
     onClick: () -> Unit,
     focusRequester: FocusRequester? = null,
-    onFocus: (() -> Unit)? = null
+    expanded: Boolean = false,
+    onFocus: (() -> Unit)? = null,
+    onBlur: (() -> Unit)? = null
 ) {
     var focused by remember { mutableStateOf(false) }
     /* Mini-Vorschau wie bei Netflix/Prime (Vorgabe Smarty 28.11.2026): bleibt der
-       Fokus ~1,2 s auf dem Cover, laeuft ein kleiner STUMMER Ausschnitt des Films
-       direkt in der Kachel. Fokus weg oder 20 s um -> Player wird freigegeben. */
+       Fokus ~1,2 s auf dem Cover, laeuft ein kleiner Ausschnitt des Films direkt
+       in der Kachel. Fokus weg -> Player wird freigegeben. Kein Zeitlimit mehr:
+       die Vorschau laeuft, bis der Nutzer weiter navigiert. */
     var vorschau by remember(movie) { mutableStateOf(false) }
+    // Kurzbeschreibung erst beim Fokussieren laden (TMDB), nicht fuer alle 2213 Cover.
+    var beschreibung by remember(movie) { mutableStateOf<String?>(null) }
+    var beschreibungVersucht by remember(movie) { mutableStateOf(false) }
     // Creds aus dem ViewModel (RAM) statt CredStore.load pro Karte: der
     // verschluesselte Prefs-Lesegriff + Keystore-Decodierung pro Komposition
     // hat beim Scrollen hunderte teure Zugriffe erzeugt (Bug-Report P2-21) —
     // und die URL nutzt den Provider-Index des Films (Multi-Line, P2-5).
     val vorschauUrl = remember(movie) { vm.movieUrlFor(movie) }
-    LaunchedEffect(focused) {
-        if (!focused) { vorschau = false; return@LaunchedEffect }
+    LaunchedEffect(focused, expanded) {
+        if (!focused || !expanded) { vorschau = false; return@LaunchedEffect }
         kotlinx.coroutines.delay(1200)
         if (vorschauUrl.isNotBlank()) vorschau = true
-    }
-    LaunchedEffect(vorschau) {
-        if (vorschau) { kotlinx.coroutines.delay(20_000); vorschau = false }
+        if (beschreibung == null) {
+            beschreibung = runCatching { vm.moviePlot(movie) }.getOrNull()
+                ?: if (!movie.tmdb.isNullOrBlank()) {
+                    withContext(Dispatchers.IO) {
+                        TmdbMeta.fetchMovie(movie.tmdb!!)?.overview
+                    }
+                } else null
+            beschreibungVersucht = true
+        }
     }
     // TMDb-Poster-Fallback: kein stream_icon, aber tmdb-Id vorhanden -> Cover nachladen.
     var tmdbPoster by remember(movie) { mutableStateOf<String?>(null) }
@@ -306,62 +332,124 @@ fun MovieCard(
     }
     Column(
         Modifier
+            .width(if (expanded) 460.dp else 150.dp)
+            .zIndex(if (expanded) 10f else 0f)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged {
                 focused = it.isFocused
-                if (it.isFocused) onFocus?.invoke()
+                if (it.isFocused) onFocus?.invoke() else onBlur?.invoke()
             }
             .clickable(onClick = onClick)
     ) {
-        // Poster: goldener Rahmen NUR bei Fokus (eckig, wie im Menü)
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .aspectRatio(2f / 3f)
-                .border(
-                    width = if (focused) 3.dp else 0.dp,
-                    color = Color(0xFFFFC94D)
-                )
-        ) {
-            AsyncImage(
-                model = posterUrl,
-                contentDescription = movie.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-            if (vorschau) {
-                MiniVorschau(vorschauUrl, Modifier.fillMaxSize())
-            }
-            movie.rating5Based?.let { r ->
-                if (r > 0) {
+        if (expanded) {
+            // Netflix-Stil: nur die fokussierte Kachel wird auf 16:9
+            // aufgezogen. Das vorherige Cover faellt automatisch zurueck.
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF11172A))
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .background(Color.Black)
+                ) {
+                    if (vorschau) {
+                        MiniVorschau(vorschauUrl, Modifier.fillMaxSize())
+                    } else {
+                        AsyncImage(
+                            model = posterUrl,
+                            contentDescription = ohneSprachPrefix(movie.name),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    // Bewertung nur, solange die Vorschau noch nicht laeuft.
+                    if (!vorschau) {
+                        movie.rating5Based?.let { r ->
+                            if (r > 0) {
+                                Text(
+                                    "★ ${String.format("%.1f", r)}",
+                                    color = Color(0xFF0B0E14), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
+                                        .background(Color(0xFFFFC94D), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp)
+                ) {
                     Text(
-                        "★ ${String.format("%.1f", r)}",
-                        color = Color(0xFF0B0E14), fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
-                            .background(Color(0xFFFFC94D), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp)
+                        ohneSprachPrefix(movie.name),
+                        color = Color(0xFFFFC94D),
+                        fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        beschreibung ?: if (beschreibungVersucht) "Keine Beschreibung verfügbar." else "Beschreibung wird geladen …",
+                        color = Color(0xFFB8C4DE),
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp,
+                        maxLines = 12,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "▶  OK = Film starten",
+                        color = Color(0xFF6B7A99), fontSize = 11.sp, fontWeight = FontWeight.SemiBold
                     )
                 }
             }
-            if (focused) {
-                Text(
-                    "▶",
-                    color = Color(0xFF0B0E14), fontSize = 40.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.align(Alignment.Center)
-                        .background(Color(0xFFFFC94D), RoundedCornerShape(12.dp)).padding(horizontal = 18.dp, vertical = 8.dp)
+        } else {
+            // Poster: goldener Rahmen NUR bei Fokus (eckig, wie im Menü)
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(2f / 3f)
+            ) {
+                AsyncImage(
+                    model = posterUrl,
+                    contentDescription = ohneSprachPrefix(movie.name),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
                 )
+                movie.rating5Based?.let { r ->
+                    if (r > 0) {
+                        Text(
+                            "★ ${String.format("%.1f", r)}",
+                            color = Color(0xFF0B0E14), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
+                                .background(Color(0xFFFFC94D), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+                if (focused) {
+                    Text(
+                        "▶",
+                        color = Color(0xFF0B0E14), fontSize = 40.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.align(Alignment.Center)
+                            .background(Color(0xFFFFC94D), RoundedCornerShape(12.dp)).padding(horizontal = 18.dp, vertical = 8.dp)
+                    )
+                }
             }
+            // Titel: fokussiert = voller Gold-Balken mit dunkler Schrift
+            Text(
+                ohneSprachPrefix(movie.name),
+                color = if (focused) Color(0xFF0B0E14) else Color(0xFFB8C4DE),
+                fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (focused) Modifier.background(Color(0xFFFFC94D)) else Modifier)
+                    .padding(10.dp)
+            )
         }
-        // Titel: fokussiert = voller Gold-Balken mit dunkler Schrift
-        Text(
-            movie.name,
-            color = if (focused) Color(0xFF0B0E14) else Color(0xFFB8C4DE),
-            fontSize = 13.sp, fontWeight = FontWeight.Bold,
-            maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (focused) Modifier.background(Color(0xFFFFC94D)) else Modifier)
-                .padding(10.dp)
-        )
     }
 }
 
@@ -472,6 +560,8 @@ fun SeriesGrid(
             Spacer(Modifier.width(14.dp))
             TextButton(onClick = onBack) { Text("←", fontSize = 22.sp, color = Color(0xFF8FA3C8)) }
             TextButton(onClick = onOpenSettings) { Text("⚙", fontSize = 22.sp, color = Color(0xFF8FA3C8)) }
+            Spacer(Modifier.width(12.dp))
+            LogoBadge(34)
         }
         LaunchedEffect(seriesSearchArmed) {
             if (seriesSearchArmed) { kotlinx.coroutines.delay(100); runCatching { seriesSearchFocus.requestFocus() } }
@@ -528,10 +618,6 @@ fun SeriesGrid(
                             Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(2f / 3f)
-                                .border(
-                                    width = if (focused) 3.dp else 0.dp,
-                                    color = Color(0xFFFFC94D)
-                                )
                         ) {
                             AsyncImage(model = show.cover, contentDescription = show.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                             if (focused) {
@@ -913,7 +999,7 @@ fun MovieDetail(
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                movie.name,
+                ohneSprachPrefix(movie.name),
                 color = Color(0xFFE8EEFC), fontSize = 28.sp, fontWeight = FontWeight.Bold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis
             )
@@ -948,7 +1034,7 @@ fun MovieDetail(
                         // URL ueber den Provider-Index des Films (Multi-Line, Bug-Report P2-5)
                         val url = vm.movieUrlFor(movie)
                         if (url.isBlank()) return@DetailButton
-                        onPlay(VodPlayback(url, movie.name, key = "movie:${movie.streamId}", startPosMs = if (canResume) resumePos else 0L))
+                        onPlay(VodPlayback(url, ohneSprachPrefix(movie.name), key = "movie:${movie.streamId}", startPosMs = if (canResume) resumePos else 0L))
                     }
                 )
                 if (canResume) {
@@ -959,7 +1045,7 @@ fun MovieDetail(
                             val url = vm.movieUrlFor(movie)
                             if (url.isBlank()) return@DetailButton
                             ResumeStore.clear(ctx, "movie:${movie.streamId}")
-                            onPlay(VodPlayback(url, movie.name, key = "movie:${movie.streamId}", startPosMs = 0L, fromStart = true))
+                            onPlay(VodPlayback(url, ohneSprachPrefix(movie.name), key = "movie:${movie.streamId}", startPosMs = 0L, fromStart = true))
                         }
                     )
                 }
@@ -1005,7 +1091,7 @@ fun MovieDetail(
                         val url = vm.movieUrlFor(movie)
                         if (url.isBlank()) return@DetailButton
                         when (dlState) {
-                            "idle", "error" -> VodDownloader.start(ctx, "movie:${movie.streamId}", movie.name, url, movie.containerExtension ?: "mp4", movie.providerIndex)
+                            "idle", "error" -> VodDownloader.start(ctx, "movie:${movie.streamId}", ohneSprachPrefix(movie.name), url, movie.containerExtension ?: "mp4", movie.providerIndex)
                             "running" -> VodDownloader.pause("movie:${movie.streamId}")
                             "paused" -> VodDownloader.resume(ctx, "movie:${movie.streamId}")
                             "done" -> { /* bereits heruntergeladen */ }
@@ -1519,6 +1605,8 @@ fun WatchlistGrid(
             }
             TextButton(onClick = onBack) { Text("←", fontSize = 22.sp, color = Color(0xFF8FA3C8)) }
             TextButton(onClick = onOpenSettings) { Text("⚙", fontSize = 22.sp, color = Color(0xFF8FA3C8)) }
+            Spacer(Modifier.width(12.dp))
+            LogoBadge(34)
         }
 
         if (entries.isEmpty()) {
@@ -1584,7 +1672,6 @@ private fun WatchlistCard(item: WatchItem, onOpen: () -> Unit, onRemove: () -> U
                     .fillMaxWidth()
                     .aspectRatio(2f / 3f)
                     .background(Color(0xFF141A2A))
-                    .border(width = if (focused) 3.dp else 0.dp, color = Color(0xFFFFC94D))
             ) {
                 AsyncImage(
                     model = item.poster, contentDescription = item.name,
@@ -1627,44 +1714,70 @@ private fun WatchlistCard(item: WatchItem, onOpen: () -> Unit, onRemove: () -> U
     }
 }
 
+/** Entfernt den Provider-Sprachprefix "DE - " aus sichtbaren Titeln. */
+private fun ohneSprachPrefix(name: String): String =
+    name.replace(Regex("^\\s*DE\\s*-\\s*", RegexOption.IGNORE_CASE), "")
+
 /**
- * Kleiner stummer Vorschau-Player fuer die Cover-Kachel (Netflix-/Prime-Stil).
- * Wird nur waehrend des Fokus gehalten, danach sofort freigegeben - deshalb
- * ein eigener ExoPlayer je Kachel und kein Teilen des Haupt-Players.
+ * Kleine Vorschau fuer die Cover-Kachel (Netflix-/Prime-Stil).
+ * Startet 90 s nach Filmbeginn (hinter dem Vorspann) und laeuft ohne Zeitlimit,
+ * solange der Fokus auf dem Cover bleibt - erst der Fokusverlust gibt den
+ * Player frei.
+ *
+ * Bewusst KEIN PlayerView: dessen AspectRatioFrameLayout misst die Videoflaeche
+ * bei ZOOM breiter als die Kachel (1538 px in einer 427-px-Kachel) und legt sie
+ * als eigene Flaeche hinter das Grid. Eine direkt gebundene TextureView hat
+ * exakt die Kachelgroesse; die Matrix schneidet das Filmbild mittig zu.
  */
 @androidx.compose.runtime.Composable
 private fun MiniVorschau(url: String, modifier: Modifier = Modifier) {
     var erstesBild by remember(url) { mutableStateOf(false) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
+    // 16:9-Container: TextureView im FIT-Modus, damit die echte Film-Ratio
+    // ohne Verzerrung passt (4:3/2.39:1 bekommen saubere Balken).
+    val texture = remember(url) { android.view.TextureView(ctx) }
     val exo = remember(url) {
         androidx.media3.exoplayer.ExoPlayer.Builder(ctx).build().apply {
             volume = 1f   // Vorschau MIT Ton (Vorgabe Smarty 28.11.2026)
-            setMediaItem(androidx.media3.common.MediaItem.fromUri(url))
+            val item = androidx.media3.common.MediaItem.Builder()
+                .setUri(url)
+                .setClippingConfiguration(
+                    androidx.media3.common.MediaItem.ClippingConfiguration.Builder()
+                        .setStartPositionMs(90_000L)
+                        .build()
+                )
+                .build()
+            setMediaItem(item)
             prepare()
-            playWhenReady = true
-            android.util.Log.i("SmartysVorschau", "start " + LogMask.url(url))
+            // Erst das Standbild bei 90 s rendern, dann nach kurzer Pause
+            // automatisch losspielen.
+            playWhenReady = false
+            android.util.Log.i("SmartysVorschau", "start ab 90s " + LogMask.url(url))
         }
     }
-    androidx.compose.runtime.DisposableEffect(exo) {
+    androidx.compose.runtime.DisposableEffect(exo, texture) {
+        texture.isFocusable = false
+        texture.isClickable = false
+        exo.setVideoTextureView(texture)
         val horcher = object : androidx.media3.common.Player.Listener {
             override fun onRenderedFirstFrame() { erstesBild = true }
         }
         exo.addListener(horcher)
         onDispose {
             exo.removeListener(horcher)
+            exo.clearVideoTextureView(texture)
             android.util.Log.i("SmartysVorschau", "stop")
             runCatching { exo.release() }
         }
     }
+    androidx.compose.runtime.LaunchedEffect(erstesBild, exo) {
+        if (erstesBild) {
+            kotlinx.coroutines.delay(900)
+            runCatching { exo.play() }
+        }
+    }
     androidx.compose.ui.viewinterop.AndroidView(
-        factory = { c ->
-            androidx.media3.ui.PlayerView(c).apply {
-                player = exo
-                useController = false
-                isFocusable = false
-                isClickable = false
-            }.also { pv -> pv.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM }
-        },
-        modifier = modifier.alpha(if (erstesBild) 1f else 0f)
+        factory = { texture },
+        modifier = modifier.clipToBounds().alpha(if (erstesBild) 1f else 0f)
     )
 }

@@ -44,8 +44,8 @@ val camNetze: String = firmaProps
         create("tv") {
             dimension = "target"
             applicationId = "com.smartys.iptv"
-            versionCode = 76
-            versionName = "0.8.57"
+            versionCode = 77
+            versionName = "0.8.58"
             buildConfigField("boolean", "USE_KEYSTORE_STORE", "false")
             buildConfigField("boolean", "USE_PBKDF2_FALLBACK", "true")
             buildConfigField("boolean", "LITE_DEVICE", "false")

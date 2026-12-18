@@ -3,42 +3,41 @@
 Neueste Aenderungen oben. Versionen ohne eigenen Eintrag waren Zwischenbauten
 derselben Aenderungen (Versionsbump waehrend der Diagnose am Geraet).
 
-## 0.8.57 (Build 76) — 14.12.2026
+## Unreleased — Review-Fixes 2026-12-14 (kein Build, kein Versionsbump)
 
-Rework-Stand aus dem Review vom 13.12.: Kindersicherung, Tempo, richtige Line
-und Zugangsdaten. Erstmals mit aktivem **R8/Proguard** (APK 12,5 MB → 3,9 MB).
+Umsetzung des Code-Reviews `reports/firetv-review-2026-12-13.md`; Detail zu
+jedem Punkt in `reports/rework-changelog-firetv.md`. Vor dem Release:
+tv-Flavor bauen, Unit-Tests laufen lassen, R8-APK auf dem Stick pruefen.
 
-- **Kindersicherung entsperrt wieder:** Das PIN-Feld bekommt eine eigene
-  „✓ Entsperren“-Zeile, die jede eingegebene Länge ab 4 Ziffern abschickt
-  (vorher nur bei exakt 6 — 4- und 5-stellige PINs sperrten dauerhaft aus, bis
-  die App-Daten gelöscht wurden). „PIN ändern“ verlangt jetzt die alte PIN.
-- **Senderliste deutlich schneller:** `ChannelPrefs.apply` und
-  `CategoryPrefs.applyTo` arbeiten mit HashMap/HashSet statt linearer Suche —
-  bei rund 21.000 Kanälen waren das ~441 Mio Vergleiche pro Lauf (Sekunden-
-  blockade/ANR auf dem Stick), jetzt O(n).
-- **`CredStore` neu:** EncryptedSharedPreferences ab API 23, Keystore-Pfad für
-  die Handy-App und Software-AES-GCM (PBKDF2 aus dem Geräte-Seed) unter API 22
-  — auf Fire OS 5 stürzte jeder Zugriff ab. Kein Klartext-Fallback mehr;
-  Player-ID und Pairing-Passwort liegen in einer eigenen Prefs-Datei und sind
-  als einziges im Google-Backup, die Line-Zugangsdaten nicht.
-- **Filme und Serien laufen über die richtige Line:** `VodStream`/`SeriesStream`
-  tragen einen `providerIndex`, das ViewModel baut die URL über
-  `movieUrlFor`/`episodeUrlFor`/`downloadUrlFor`; auch Replay und Short-EPG
-  nutzen die Line des Kanals (vorher immer die primäre → 403/leere Streams).
-- **Keine Zugangsdaten im Log:** neues `LogMask` maskiert Line-Benutzer und
-  -Passwort in allen Logcat-Stellen (Live, Aufnahme, Vorschau, Login, XMLTV).
-- **Vorschau-Leak behoben** (Decoder/Puffer wird beim Fokuswechsel freigegeben),
-  Kamera-Kacheln starten gestaffelt, LAN-Suche merkt den antwortenden Host.
-- **Kategorie verschieben** als reine Funktion `moveBlockIn` mit 7 Unit-Tests
-  (Off-by-one: der Block landete hinter dem ganzen Rest).
-- `XtreamSanitize` wirft Einträge mit fehlenden Pflichtfeldern weg (Gson
-  instanziiert per Unsafe und umgeht Kotlin-Nullchecks).
-- Downloads speichern kein Line-Passwort mehr in den Prefs (nur `providerIndex`
-  + `urlProvider`-Hook), Fortschritt alle 500 ms statt pro 64-KB-Block.
-- XMLTV-Zeiten numerisch geparst, `ChannelGrid` ohne `indexOfFirst` pro Frame,
-  Versionsstrings aus `BuildConfig`, HTTP-Status statt String-Match bei 509/429.
-- tv-Flavor `versionCode 76` / `versionName 0.8.57`; phone 0.8.10 und lite 0.1.19
-  unverändert.
+- **P1:** PIN-Gate entsperrt jetzt auch 4-/5-stellige PINs (neue
+  „✓ Entsperren"-Zeile + Initialfokus auf „1"); manuelle Kanalsortierung von
+  O(n²) auf O(n) gebracht (ANR bei ~21.000 Sendern behoben); lite/Android-5-
+  Absturz behoben (CredStore mit Software-AES-GCM-Fallback unter API 23).
+- **P2 Sicherheit:** keine Line-Credentials mehr im Logcat (zentrale
+  LogMask), kein Klartext-Passwort mehr in den Download-Prefs (URL nur im
+  RAM, Resume ueber Provider-Index), Backup sichert nur noch die
+  Player-Identitaet statt der verschluesselten Credentials, Fail-open-
+  Verschluesselung auf fail-closed umgestellt, Debug-Auto-Login per Intent
+  nur noch in Debug-Builds, Buero-LAN-Praefixe aus dem Quelltext in
+  firma.properties (CAM_NETZE) verlagert, Release baut jetzt mit R8 +
+  ProGuard-Regeln.
+- **P2 Funktion:** VOD-/Serien-/EPG-/Replay-/Vorschau-URLs nutzen die
+  EIGENE Line des Inhaltstraegers (providerIndex durchgaengig statt
+  primaerer creds); Replay laeuft ueber den RobustLivePlayer (Watchdog
+  reconnectet nicht mehr zurueck ins Live); „Ändern" der Kindersicherung
+  verlangt die aktuelle PIN; Block-Verschieben in der Kategorieleiste
+  repariert (inkl. 7 Unit-Tests); Kamera-Wand staffelt Decoder-Start jetzt
+  tatsaechlich; LAN-Suche merkt den antwortenden Host statt einer
+  abgeschnittenen Adresse; Vorschau-Player wird released (Leak) und die
+  duplizierte Alt-Implementierung ist entfernt; MovieCard entruesselt
+  Credentials nicht mehr pro Karte; XMLTV-Parse ohne SimpleDateFormat pro
+  Sendung; ChannelGrid-Fokuscheck O(n) statt O(n²).
+- **P3 (da trivial+sicher):** Live-Lookback-Guard, Recorder-Timeout +
+  Plattenpruefung, HTTP-Status-Erkennung ohne Ziffern-Fehlalarm, Gold-Balken
+  Intrinsic-Hoehe, dirBytes vom Composition-Thread, Pairing-Jobs an die
+  Komposition gebunden, Bitmap-Downsampling, Profil-Loeschraumraumen,
+  VOD-Position alle 30 s, doppelte zxing-Zeile und veraltete
+  Versionsstrings entfernt.
 
 ## 0.8.56 (Build 75) — 13.12.2026
 

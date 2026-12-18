@@ -9,8 +9,8 @@ Smartys IPTV Desktop ist für **Windows und Linux** verfügbar. Beide Pakete hab
 | System | Paket | Installation |
 |---|---|---|
 | Windows 10/11 x64 | [SmartysIPTV-2.4.2.msi](https://github.com/smartonaut/smartys-iptv-desktop/releases/download/v2.4.2/SmartysIPTV-2.4.2.msi) | [Windows-Anleitung](Installation-Desktop-Windows) |
-| Debian / Ubuntu / Mint x64 | [smartysiptv_2.4.2-1_amd64.deb](https://github.com/smartonaut/smartys-iptv-desktop/releases/download/v2.4.2/smartysiptv_2.4.2-1_amd64.deb) | [Linux-Anleitung](Installation-Desktop-Linux) |
-| Fedora / RHEL / openSUSE x64 | [smartysiptv-2.4.2-1.x86_64.rpm](https://github.com/smartonaut/smartys-iptv-desktop/releases/download/v2.4.2/smartysiptv-2.4.2-1.x86_64.rpm) | [Linux-Anleitung](Installation-Desktop-Linux) |
+| Debian / Ubuntu / Mint x64 | [smartysiptv_2.4.3-1_amd64.deb](https://player.smartys.tech/download/player_deb) | [Linux-Anleitung](Installation-Desktop-Linux) |
+| Fedora / RHEL / openSUSE x64 | [smartysiptv-2.4.3-1.x86_64.rpm](https://player.smartys.tech/download/player_rpm) | [Linux-Anleitung](Installation-Desktop-Linux) |
 
 **[Alle Dateien, Release Notes und SHA-256-Prüfsummen](https://github.com/smartonaut/smartys-iptv-desktop/releases/tag/v2.4.2)**
 

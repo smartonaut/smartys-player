@@ -4,28 +4,28 @@
 
 ### Debian, Ubuntu und Linux Mint x64
 
-1. **[smartysiptv_2.4.2-1_amd64.deb](https://github.com/smartonaut/smartys-iptv-desktop/releases/download/v2.4.2/smartysiptv_2.4.2-1_amd64.deb)** laden.
+1. **[smartysiptv_2.4.3-1_amd64.deb](https://player.smartys.tech/download/player_deb)** laden.
 2. Im Downloadverzeichnis installieren:
 
    ```bash
-   sudo apt install ./smartysiptv_2.4.2-1_amd64.deb
+   sudo apt install ./smartysiptv_2.4.3-1_amd64.deb
    ```
 
 3. Über das Startmenü oder mit `smartysiptv` starten.
 
 ### Fedora, RHEL und openSUSE x64
 
-1. **[smartysiptv-2.4.2-1.x86_64.rpm](https://github.com/smartonaut/smartys-iptv-desktop/releases/download/v2.4.2/smartysiptv-2.4.2-1.x86_64.rpm)** laden.
+1. **[smartysiptv-2.4.3-1.x86_64.rpm](https://player.smartys.tech/download/player_rpm)** laden.
 2. Installieren:
 
    ```bash
-   sudo dnf install ./smartysiptv-2.4.2-1.x86_64.rpm
+   sudo dnf install ./smartysiptv-2.4.3-1.x86_64.rpm
    ```
 
    Auf Systemen mit `zypper` entsprechend:
 
    ```bash
-   sudo zypper install ./smartysiptv-2.4.2-1.x86_64.rpm
+   sudo zypper install ./smartysiptv-2.4.3-1.x86_64.rpm
    ```
 
 ### Integrität prüfen
@@ -69,7 +69,7 @@ desktop/build/compose/binaries/main/rpm/
 | Java-Version beim Build falsch | `java -version` muss 17.x zeigen |
 | Build meldet fehlende native Engines | Native-Assets wie im CI-Workflow bereitstellen; die Prüfung nicht umgehen |
 | Fenster-/Grafikproblem unter Wayland | Zum Vergleich in einer X11-Sitzung testen und Sitzungsart im Fehlerbericht nennen |
-| EPG fehlt nur bei einzelnen Sendern | [EPG und Cache](EPG) durchgehen und Version 2.4.2 bestätigen |
+| EPG fehlt nur bei einzelnen Sendern | [EPG und Cache](EPG) durchgehen und Version 2.4.3 bestätigen |
 
 **Hinweis:** Es gibt derzeit kein offizielles macOS-Paket. Die frühere Seite „Linux + macOS“ war in diesem Punkt falsch.
 

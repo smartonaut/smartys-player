@@ -2,19 +2,46 @@
 
 Detaillierte Versionlog je Plattform in den Unterordnern.
 
-## Aktuelle Versionen (Stand 16.12.2026)
+## Aktuelle Versionen (Stand 18.12.2026)
 
 | Plattform | Version | Details |
 |-----------|---------|---------|
-| Linux Desktop (deb/rpm) | **2.4.2** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
+| Linux Desktop (deb/rpm) | **2.4.3** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
 | Windows Desktop (.msi) | **2.4.2** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
-| LG webOS | **1.6.5** ausgeliefert (15.12.2026) | [webos/CHANGELOG.md](webos/CHANGELOG.md) |
-| Samsung Tizen | **1.5.207** | [tizen/CHANGELOG.md](tizen/CHANGELOG.md) |
-| Android TV / FireTV | **0.8.57** (Build 76) | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
-| Enigma2 (Sat/Box, SF8008, VU+) | **0.5.44** | [enigma2/CHANGELOG.md](enigma2/CHANGELOG.md) |
+| LG webOS | **1.6.6** ausgeliefert (17.12.2026) | [webos/CHANGELOG.md](webos/CHANGELOG.md) |
+| Samsung Tizen | **1.5.208** | [tizen/CHANGELOG.md](tizen/CHANGELOG.md) |
+| Android TV / FireTV | **0.8.58** (Build 77) | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
+| Enigma2 (Sat/Box, SF8008, VU+) | **0.5.45** | [enigma2/CHANGELOG.md](enigma2/CHANGELOG.md) |
 | iOS | private Beta | [ios/CHANGELOG.md](ios/CHANGELOG.md) |
 | Android Handy | **0.8.10** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
 | Fire TV Lite (alte Sticks) | **0.1.19** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
+
+## 18.12.2026 — Android 0.8.58 und Desktop 2.4.3 ausgeliefert, Tabelle auf 17.12. nachgezogen
+
+- **Android / Fire TV 0.8.58 (Build 77)** ist ausgeliefert
+  (`download_name: SmartysM3UPlayer-v0.8.58-FireTV.apk`, 3.950.570 B,
+  MD5 `3cae08a2a2669c453161b09bda026ffe`, versionCode 77): **Smartys-Logo oben
+  rechts** in der Kopfzeile des Live-Players und in Filme/Serien/Meine Liste —
+  nur Bedienoberflaeche, kein Wasserzeichen im Videobild.
+- **Desktop 2.4.3 (Linux .deb/.rpm)** ist ausgeliefert: Logo rechts in der
+  Tab-Leiste. `smartysiptv_2.4.3-1_amd64.deb` 234.378.522 B (MD5
+  `4f957c5a6f473b12030107a3382f1efd`), `smartysiptv-2.4.3-1.x86_64.rpm`
+  234.419.006 B (MD5 `a2c7e7716b53e4d4bd7d5cc8f8621cc2`) — das RPM wurde fuer
+  diesen Stand neu gebaut, damit beide Linux-Strassen gleichauf sind.
+  **Windows-MSI bleibt 2.4.2** (kein Windows-Build in dieser Runde).
+- **firetv/** spiegelt den ausgelieferten Quellbaum (tv-Flavor 0.8.58/77,
+  handy 0.8.10, lite 0.1.19): `CHANGELOG.md`, `app/build.gradle.kts`,
+  `MainActivity.kt`, `MainViewModel.kt`, `VodScreens.kt`, neu
+  `app/src/main/res/drawable/logo_smartys.png`.
+- **Tabelle nachgezogen:** webOS **1.6.6**, Tizen **1.5.208**, Enigma2
+  **0.5.45** waren am 17.12. auf Website und Registry gegangen, standen hier
+  aber noch als 1.6.5 / 1.5.207 / 0.5.44 (Registry-Downloads unveraendert
+  geprueft: `player_webos` 200/801.070 B, `player_tizen` 200/961.635 B,
+  `enigma2` 200/740.734 B).
+- Wiki-Seiten (Home, Changelog, Installation-FireTV/webOS/Tizen/Desktop-Linux/
+  Desktop) auf die ausgelieferten Nummern gezogen; die Linux-Download-Links
+  zeigen jetzt auf `player.smartys.tech/download/player_deb|player_rpm`
+  (die GitHub-Release-Tags enden bei v2.4.2).
 
 ## 16.12.2026 — firetv-Quellbaum auf 0.8.57 nachgezogen, Android-Versionslog ergaenzt
 

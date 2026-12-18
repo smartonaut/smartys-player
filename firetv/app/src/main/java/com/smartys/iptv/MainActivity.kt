@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -133,18 +134,87 @@ fun attachPlayerGestures(view: android.view.View, onTap: () -> Unit, onDoubleTap
 }
 
 /**
+ * Vom Nutzer einstellbare UI-Groesse (A-/A+), wie im webOS-Player.
+ * 100 % = Fire-TV-Standard; kleinere Werte verkleinern Layout UND Schrift,
+ * weil beide an der Compose-Density haengen. Gilt auf allen Screens, sofort.
+ */
+object UiScalePrefs {
+    private const val PREF = "smartys_ui"
+    private const val KEY = "scale"
+    const val MIN = 0.70f
+    const val MAX = 1.10f
+    const val STEP = 0.05f
+    val state = mutableStateOf(1f)
+    private var geladen = false
+
+    fun init(ctx: Context) {
+        if (geladen) return
+        state.value = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+            .getFloat(KEY, 1f).coerceIn(MIN, MAX)
+        geladen = true
+    }
+
+    fun get(ctx: Context): Float {
+        init(ctx)
+        return state.value
+    }
+
+    fun set(ctx: Context, wert: Float): Float {
+        val neu = wert.coerceIn(MIN, MAX)
+        ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
+            .putFloat(KEY, neu).commit()
+        state.value = neu
+        return neu
+    }
+}
+
+/**
+ * Filmansicht: Coverwand (klassisches Raster, keine Vorschau) oder
+ * Netflix-Stil (eine Reihe, nur die fokussierte Kachel geht auf 16:9).
+ * Gilt fuer den Filme-Tab; Standard ist Netflix-Stil.
+ */
+object MovieViewPrefs {
+    private const val PREF = "smartys_ui"
+    private const val KEY = "movies_netflix"
+    val state = mutableStateOf(true)
+    private var geladen = false
+
+    fun init(ctx: Context) {
+        if (geladen) return
+        state.value = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+            .getBoolean(KEY, true)
+        geladen = true
+    }
+
+    fun netflix(ctx: Context): Boolean {
+        init(ctx)
+        return state.value
+    }
+
+    fun setNetflix(ctx: Context, an: Boolean): Boolean {
+        ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
+            .putBoolean(KEY, an).commit()
+        state.value = an
+        return an
+    }
+}
+
+/**
  * Dynamische Bildschirmanpassung: Die UI ist auf Fire-TV kalibriert
  * (1920x1080 @ 320dpi => 540 dp kurze Seite). Auf kleineren Screens
  * (z.B. Handy im Querformat => 360 dp) werden Cover, Buttons und Layout
- * (dp) proportional verkleinert. Texte (sp) behalten ihre Größe, damit
- * Menüs lesbar bleiben. Fire-TV bleibt unveraendert (Faktor 1.0).
+ * (dp) proportional verkleinert. Zusaetzlich skaliert die Nutzer-Einstellung
+ * aus UiScalePrefs (A-/A+) die gesamte Oberflaeche inklusive Schrift.
  */
 @Composable
 fun ScaledUi(content: @Composable () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) { UiScalePrefs.init(ctx); MovieViewPrefs.init(ctx) }
     val config = LocalConfiguration.current
     val base = LocalDensity.current
     val shortSide = minOf(config.screenWidthDp, config.screenHeightDp).toFloat()
-    val scale = (shortSide / 540f).coerceIn(0.5f, 1f)
+    val auto = (shortSide / 540f).coerceIn(0.5f, 1f)
+    val scale = (auto * UiScalePrefs.state.value).coerceIn(0.35f, 1.10f)
     // dp UND sp skalieren GEMEINSAM: sp = density * fontScale, also reicht es,
     // die density zu skalieren und fontScale unangetastet zu lassen.
     // Früher wurde fontScale gegenläufig geteilt (1/scale), damit Schrift
@@ -1188,6 +1258,57 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit, onSwitchProfile: () -
     ) {
         item {
             Text("Einstellungen", color = Color(0xFFE8EEFC), fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        }
+
+        // UI-/Schriftgroesse: wie A+/A- im webOS-Player. Wirkt sofort auf alle
+        // Screens, weil die Compose-Density skaliert wird (dp und sp gemeinsam).
+        item {
+            Section("Darstellung") {
+                var ui by remember { mutableStateOf(UiScalePrefs.get(ctx)) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "UI-Größe (Schrift & Layout)",
+                        color = Color(0xFFE8EEFC), fontSize = 13.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    BtnSmall("A−") { ui = UiScalePrefs.set(ctx, ui - UiScalePrefs.STEP) }
+                    Text(
+                        "${(ui * 100).toInt()} %",
+                        color = Color(0xFFFFC94D), fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 12.dp)
+                    )
+                    BtnSmall("A+") { ui = UiScalePrefs.set(ctx, ui + UiScalePrefs.STEP) }
+                    Spacer(Modifier.width(10.dp))
+                    BtnSmall("100 %", selected = ui == 1f) { ui = UiScalePrefs.set(ctx, 1f) }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Auf großen Fernsehern kleiner stellen (z. B. 80 %). 100 % ist der Fire-TV-Standard.",
+                    color = Color(0xFF6B7A99), fontSize = 12.sp
+                )
+                Spacer(Modifier.height(16.dp))
+                var netflix by remember { mutableStateOf(MovieViewPrefs.netflix(ctx)) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Filmansicht",
+                        color = Color(0xFFE8EEFC), fontSize = 13.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    BtnSmall("Coverwand", selected = !netflix) {
+                        netflix = MovieViewPrefs.setNetflix(ctx, false)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    BtnSmall("Vorschau Style", selected = netflix) {
+                        netflix = MovieViewPrefs.setNetflix(ctx, true)
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Coverwand = Raster mit Covern ohne Vorschau. Vorschau Style = eine Reihe, nur das gewählte Cover geht auf 16:9 mit Vorschau.",
+                    color = Color(0xFF6B7A99), fontSize = 12.sp
+                )
+            }
         }
 
         // Drei Quellen, drei Schalter: Firmen-Kameras (Buero-VLAN),
@@ -2486,6 +2607,8 @@ fun ChannelGrid(
                         IconBtn("📅", onClick = onOpenEpg)
                         Spacer(Modifier.width(6.dp))
                         IconBtn("⚙", onClick = onOpenSettings)
+                        Spacer(Modifier.width(12.dp))
+                        LogoBadge(44)
                     }
                     Spacer(Modifier.height(14.dp))
         
@@ -2700,6 +2823,19 @@ fun ChannelGrid(
             containerColor = Color(0xFF10141F)
         )
     }
+}
+
+// Smartys-Logo oben rechts in der App-Oberflaeche (nur UI-Chrome, NICHT im
+// laufenden Stream/Video). Nicht fokussierbar: die D-Pad-Navigation bleibt
+// unveraendert, das Logo ist reine Marke.
+@Composable
+fun LogoBadge(sizeDp: Int = 44) {
+    Image(
+        painter = painterResource(R.drawable.logo_smartys),
+        contentDescription = "Smartys",
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.size(sizeDp.dp).clip(CircleShape)
+    )
 }
 
 // Icon-Button für die Top-Bar: deutlicher TV-Fokus (Gold-Rahmen + heller Grund)
