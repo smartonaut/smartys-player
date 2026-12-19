@@ -1,6 +1,13 @@
 # Changelog — Smartys Player (webOS)
 
 
+## 1.6.6 (17.12.2026) — Logo oben rechts
+
+- Das Smartys-Logo steht jetzt oben rechts in der Kopfzeile (vor Profil und
+  Einstellungen), nicht mehr links neben dem Titel. Damit beginnt der Titel
+  wieder am linken Rand und die Tabs rutschen nicht mehr.
+- Reine Layout-Aenderung, keine Funktion geaendert.
+
 ## 1.6.5 (15.12.2026) — Qwen-Basis mit allen Features
 
 - Basis wieder der als stabil erprobte Qwen-Stand (1.5.96/1.6.04).

@@ -9,6 +9,14 @@ unabhängig gebaut und versioniert — die Nummern dürfen auseinanderlaufen.
 
 ## Linux (deb/rpm)
 
+### 2.4.3 — 18.12.2026
+
+- **Smartys-Logo rechts in der Tab-Leiste:** nach den Reitern, vor dem
+  Fensterrand; als gezeichnetes Bild aus `resources/logo.png` (28 dp), damit es
+  auf jeder Skalierung scharf bleibt. Nur Bedienoberflaeche, nicht im Videobild.
+- Keine funktionalen Aenderungen gegenueber 2.4.2.
+- Windows (MSI): unveraendert 2.4.2 — fuer 2.4.3 wurde kein MSI gebaut.
+
 ### 2.4.2 — 06.12.2026
 
 - **Panel-EPG ergänzt jetzt einzelne Provider-Lücken:** Es wird auch geladen,
@@ -17,6 +25,13 @@ unabhängig gebaut und versioniert — die Nummern dürfen auseinanderlaufen.
   `panel.smartys.tech/epg/DE.xml`.
 - Echter Panel-Integrationstest für 19 gemeldete Standardsender inklusive Aliasse
   Sky Cinema Premieren → Sky Cinema Premiere und Deluxe Musik → Deluxe Music.
+
+### 2.4.1 — 06.12.2026
+
+- **Panel-EPG ergänzt einzelne Provider-Lücken (Linux-Zwischenversion):** Das
+  Panel-EPG wird jetzt auch geladen, wenn der Provider insgesamt schon
+  EPG-Daten liefert; vorher nur bei komplett leerem Provider-EPG.
+  Provider-Einträge behalten Vorrang.
 
 ### 2.4.0 — 06.12.2026
 
@@ -118,6 +133,11 @@ unabhängig gebaut und versioniert — die Nummern dürfen auseinanderlaufen.
 - Gleicher EPG-Funktionsstand wie Linux 2.4.2: Das Panel ergänzt einzelne
   fehlende Sender auch bei ansonsten gefülltem Provider-EPG; Provider-Daten
   behalten Vorrang.
+
+### 2.4.1 — 06.12.2026
+
+- Linux-Zwischenversion (deb/rpm). Für Windows wurde kein eigenes MSI
+  gebaut; die Windows-Straße bleibt bis zum nächsten MSI-Build auf 2.4.0.
 
 ### 2.4.0 — 06.12.2026
 

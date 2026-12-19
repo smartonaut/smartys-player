@@ -2,7 +2,7 @@
 
 Detaillierte Versionlog je Plattform in den Unterordnern.
 
-## Aktuelle Versionen (Stand 18.12.2026)
+## Aktuelle Versionen (Stand 19.12.2026)
 
 | Plattform | Version | Details |
 |-----------|---------|---------|
@@ -15,6 +15,32 @@ Detaillierte Versionlog je Plattform in den Unterordnern.
 | iOS | private Beta | [ios/CHANGELOG.md](ios/CHANGELOG.md) |
 | Android Handy | **0.8.10** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
 | Fire TV Lite (alte Sticks) | **0.1.19** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
+
+## 19.12.2026 — Quellbaeume webOS/Tizen/Enigma2/Desktop nachgezogen, drei Versionslogs ergaenzt
+
+- **webos/ steht jetzt auf 1.6.6**, **tizen/ auf 1.5.208**, **enigma2/ auf
+  0.5.45** und **desktop/ auf 2.4.3** — vorher 1.6.5 / 1.5.207 / 0.5.44 / 2.4.2.
+  `firetv/` war mit 0.8.58 (Build 77) bereits aktuell. Die Nummern sind im
+  Baum belegt: `webos/appinfo.json` + `webos/js/app.js` (APP_VERSION)
+  `1.6.6`, `tizen/config.xml` + `tizen/js/app.js` `1.5.208`,
+  `enigma2/CONTROL/control` `0.5.45`, `desktop/desktop/build.gradle.kts`
+  `appVersion = 2.4.3`.
+- **Registry-Downloads erneut gegengeprueft** (alle 200, Bytes und MD5 gegen
+  die Dateien auf dem Download-Server): `player` 3.950.570 B
+  `3cae08a2…`, `player_webos` 801.070 B `a73b7966…`, `player_tizen`
+  961.635 B `f16a641f…`, `enigma2` 740.734 B `ffc730dd…`, `player_deb`
+  234.378.522 B `4f957c5a…`, `player_rpm` 234.419.006 B `a2c7e771…`,
+  MSI unveraendert 2.4.2 `430afdf1…`.
+- **Versionslog im Forum ergaenzt** — die drei Fassungen vom 17.12. waren
+  ausgeliefert, standen aber in keinem Thread: webOS 1.6.6 (Thread webOS,
+  Post 74), Tizen 1.5.208 (Thread Tizen, Post 75), Enigma2 0.5.45
+  (Thread Enigma2, Post 76). Alle drei mit `<h3>` gerendert und
+  zurueckgelesen.
+- Nicht mitkopiert: `build/`, `.gradle/`, Artefakte (`*.apk *.ipk *.wgt *.deb
+  *.rpm *.msi`), `keystore*`, `certpw.txt`/`*.p12`/`*.pwd`,
+  `js/geraet.js`, `feed/`, `*.bak*`. Der rsync hat entfernte Doku
+  (`webos/README.md`, `INSTALLATION.md`, `LIZENZEN.md`, `splash.png`,
+  `tools/test_identity.js`) aus dem Repo zurueckgeholt.
 
 ## 18.12.2026 — Android 0.8.58 und Desktop 2.4.3 ausgeliefert, Tabelle auf 17.12. nachgezogen
 

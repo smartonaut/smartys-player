@@ -1,0 +1,26 @@
+*.apk
+*.AppImage
+backups/
+branding/vorschlaege/
+build/
+*.deb
+desktop/src/jvmMain/resources/libmpv/
+desktop/src/jvmMain/resources/libvlc/
+dist/
+.gradle/
+*.ipk
+.kotlin/
+*.msi
+*.rpm
+*.so
+*.tar.gz
+*.zip
+
+# Oeffentliches Repo: niemals lokale Lines, Zugangsdaten oder Schluessel.
+.env
+.env.*
+**/firma.properties
+local.properties
+*.p12
+*.jks
+*.keystore

@@ -1,17 +1,22 @@
-# Geraete-Builds: Seriennummern + Pairing-Passwoerter, NIE ins oeffentliche Repo
-js/geraet.js
-# Signatur/Zertifikate und Tizen-Studio-Arbeitsstand
-certpw.txt
+.DS_Store
+*.log
+node_modules/
+.temp/
+
+# Tizen signing + build artifacts (sensitive — NEVER commit)
 *.p12
 *.pwd
+certpw.txt
 author-signature.xml
-signature*.xml
+signature1.xml
+*.wgt
+.manifest.tmp
+
+# Geraetetabelle (Seriennummern + Pairing-Passwoerter) — niemals oeffentlich
+js/geraet.js
+
+# Tizen-Studio-Projektdateien (Maschinen-lokal)
+.buildResult/
 .project
 .tproject
-.manifest.tmp
-.buildResult/
-# Build-Ergebnisse
-*.wgt
-*.ipk
-*.apk
-node_modules/
+.sign/

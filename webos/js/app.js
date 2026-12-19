@@ -80,7 +80,7 @@
 
 var PANEL = "https://panel.smartys.tech";
 var FAV_CAT = "__fav__";   /* Sonderwert fuer den Favoriten-Eintrag */
-var APP_VERSION = "1.6.5";
+var APP_VERSION = "1.6.6";
 
 /* ---------------------------------------------------------------
  *  Demo-Modus (v1.5.18)
