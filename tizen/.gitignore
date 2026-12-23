@@ -12,11 +12,11 @@ signature1.xml
 *.wgt
 .manifest.tmp
 
-# Geraetetabelle (Seriennummern + Pairing-Passwoerter) — niemals oeffentlich
-js/geraet.js
-
 # Tizen-Studio-Projektdateien (Maschinen-lokal)
 .buildResult/
 .project
 .tproject
 .sign/
+
+# Geraetetabelle (Seriennummern + Pairing-Passwoerter) — niemals oeffentlich
+js/geraet.js

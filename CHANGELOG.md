@@ -2,19 +2,39 @@
 
 Detaillierte Versionlog je Plattform in den Unterordnern.
 
-## Aktuelle Versionen (Stand 19.12.2026)
+## Aktuelle Versionen (Stand 23.12.2026)
 
 | Plattform | Version | Details |
 |-----------|---------|---------|
 | Linux Desktop (deb/rpm) | **2.4.3** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
 | Windows Desktop (.msi) | **2.4.2** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
 | LG webOS | **1.6.6** ausgeliefert (17.12.2026) | [webos/CHANGELOG.md](webos/CHANGELOG.md) |
-| Samsung Tizen | **1.5.208** | [tizen/CHANGELOG.md](tizen/CHANGELOG.md) |
+| Samsung Tizen | **1.5.209** | [tizen/CHANGELOG.md](tizen/CHANGELOG.md) |
 | Android TV / FireTV | **0.8.58** (Build 77) | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
 | Enigma2 (Sat/Box, SF8008, VU+) | **0.5.45** | [enigma2/CHANGELOG.md](enigma2/CHANGELOG.md) |
 | iOS | private Beta | [ios/CHANGELOG.md](ios/CHANGELOG.md) |
 | Android Handy | **0.8.10** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
 | Fire TV Lite (alte Sticks) | **0.1.19** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
+
+## 23.12.2026 — Tizen 1.5.209: die beiden Linien zusammengefuehrt
+
+- **`tizen/` steht jetzt auf 1.5.209.** Bis hierher liefen zwei Zweige
+  getrennt: `master` mit 1.5.203 (Film-Beschreibungen ueber TMDB/OMDb,
+  Knoepfe Beschreibung/IMDb) und der Zweig `epg-1.5.206` mit 1.5.207
+  (Panel-EPG-Ergaenzung) und 1.5.208 (Logo oben rechts). Beide sind jetzt
+  in einer Fassung vereint; am Code der 1.5.208 hat sich nichts geaendert.
+- **Git-Divergenz ohne Force geschlossen:** der Merge-Commit `60bb669` hat
+  beide Eltern (`0ef20c7` = 1.5.208, `4fd7656` = 1.5.203) und wurde als
+  Fast-Forward auf `origin/master`, `github/main` und `github/master`
+  geschoben — alle drei Refs stehen auf `60bb669`.
+- **Ausgeliefert:** `player_tizen` = `SmartysIPTV-tizen-1.5.209.wgt`
+  (972.549 B, MD5 `30f0c2938d1e52122c7748c01b4dc7cb`, signiert mit dem
+  Jelly2Sams-Zertifikat). Download, Registry und Website zeigen 1.5.209;
+  das Paket enthaelt `config.xml` 1.5.209 **und** `js/app.js`
+  `APP_VERSION` 1.5.209.
+- **Offen:** die Fassung ist gebaut und geprueft (Web-Build ohne Fehler,
+  `node --check` auf `js/app.js`), aber noch nicht auf einem Samsung-TV
+  gestartet. Test beim naechsten Geraetezugriff.
 
 ## 19.12.2026 — Quellbaeume webOS/Tizen/Enigma2/Desktop nachgezogen, drei Versionslogs ergaenzt
 

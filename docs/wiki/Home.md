@@ -22,7 +22,7 @@
 | Linux Fedora/RHEL/openSUSE | **2.4.3** | [RPM](https://player.smartys.tech/download/player_rpm) · [Anleitung](Installation-Desktop-Linux) |
 | Android TV / Fire TV | **0.8.58**, Build 77 | [APK](https://player.smartys.tech/download/player) · [Anleitung](Installation-FireTV) |
 | LG webOS | **1.6.6** | [IPK](https://player.smartys.tech/download/player_webos) · [Anleitung](Installation-webOS) |
-| Samsung Tizen | **1.5.208** | [WGT](https://player.smartys.tech/download/player_tizen) · [Anleitung](Installation-Tizen) |
+| Samsung Tizen | **1.5.209** | [WGT](https://player.smartys.tech/download/player_tizen) · [Anleitung](Installation-Tizen) |
 | Enigma2 | **0.5.45** | [Downloadseite](https://player.smartys.tech/#enigma2) |
 | Android Smartphone | **0.8.10** | [APK und Anleitung](Installation-Mobile) |
 | iPhone / iPad | Alpha, CI-Build | [Sideloading-Anleitung](Installation-Mobile) |

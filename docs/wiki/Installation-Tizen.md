@@ -33,7 +33,7 @@ Falls TV-IP wechselt: `sdb disconnect` + neu verbinden.
 
 ## 4. WGT installieren
 
-Die aktuelle **WGT 1.5.208** von [player.smartys.tech](https://player.smartys.tech/download/player_tizen) laden und für das Zielgerät signieren:
+Die aktuelle **WGT 1.5.209** von [player.smartys.tech](https://player.smartys.tech/download/player_tizen) laden und für das Zielgerät signieren:
 
 ```bash
 tizen install -n SmartysIPTV.wgt -t <DEVICE-NAME-ODER-IP>
