@@ -1,8 +1,9 @@
 # Changelog
 
-## 06.12.2026 — Gemeinsamer Stand (heutiges Update)
+## Aktuelle Versionen (Stand 23.12.2026)
 
-Alle Plattformen auf einen Funktionsstand gebracht:
+Alle Plattformen auf einen gemeinsamen Funktionsstand gebracht. Die ausführliche
+Historie steht in der [CHANGELOG.md des Repos](https://github.com/smartonaut/smartys-player/blob/main/CHANGELOG.md).
 
 | Plattform | Version | Details |
 |-----------|---------|---------|
@@ -14,6 +15,7 @@ Alle Plattformen auf einen Funktionsstand gebracht:
 | Enigma2 | **0.5.45** | [enigma2/CHANGELOG.md](https://github.com/smartonaut/smartys-player/blob/main/enigma2/CHANGELOG.md) |
 | iOS | private Beta | — |
 | Android handy | **0.8.10** | — |
+| Fire TV Lite (alte Sticks) | **0.1.19** | — |
 
 **Funktionen des gemeinsamen Stands:**
 - **Panel-EPG-Fallback überall:** fehlende Sender (VOX, sixx, 3sat, arte …) kommen aus `panel.smartys.tech/epg/DE.xml`, auch wenn der Provider EPG liefert — Provider-Daten haben Vorrang
