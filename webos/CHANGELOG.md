@@ -1,6 +1,13 @@
 # Changelog — Smartys Player (webOS)
 
 
+## 1.6.11 (26.12.2026) — Reiterwechsel zeichnet auch bei geladenen Daten
+
+- `activateTab()` rief `renderMovies()`/`renderSeries()` nur im Lade-Zweig. Waren
+  Filme/Serien schon im Speicher (z. B. nach dem Jellyfin-Laden), blieb das Raster
+  beim Wechsel leer. Jetzt wird auch ohne Neuladen gezeichnet.
+
+
 ## 1.6.10 (26.12.2026) — Line-Filme laden auch mit Jellyfin im Speicher
 
 - Der Lade-Schalter für Filme/Serien prüfte nur, ob die Liste überhaupt Einträge hat.
