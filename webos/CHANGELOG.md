@@ -1,6 +1,27 @@
 # Changelog — Smartys Player (webOS)
 
 
+## 1.6.8 (26.12.2026) — Filme und Serien wieder da
+
+- **Jellyfin wird beim Öffnen der Reiter Filme/Serien geladen:** `jfVodLaden()` lief
+  nur nach der Anmeldung und im Demo-Start — nach jedem Neustart der App blieben
+  Filme und Serien leer. Jetzt holt `activateTab()` die Jellyfin-Daten, sobald
+  Filme oder Serien fehlen (gleiche Logik wie in der Tizen-Fassung).
+- **Kamera-Reiter lädt den Kamera-Server nach,** wenn die Liste beim Start leer war.
+
+
+## 1.6.7 (26.12.2026) — Jellyfin-Anmeldung per QR wieder da
+
+- **Anmelden tut wieder sichtbar etwas:** das Jellyfin-Panel wird beim Klick in den
+  sichtbaren Bereich gescrollt (vorher lag es unter dem Bildrand).
+- **QR-Code steht direkt im Jellyfin-Panel** (Server-Adresse, QR, Hinweis) statt
+  weiter unten in den Einstellungen.
+- **LAN-Adresse auch ohne webOSTV.js:** `qrwebIp` fragt zusaetzlich über
+  `PalmServiceBridge`, sonst blieb der QR bei „Keine Netzwerkadresse“ leer.
+- **Handy-Eingabe nimmt Jellyfin-Zugangsdaten an:** `qrwebUebernehmen` wertet
+  `ziel = jf` aus (Server, Benutzer, Passwort) und meldet an.
+
+
 ## 1.6.6 (17.12.2026) — Logo oben rechts
 
 - Das Smartys-Logo steht jetzt oben rechts in der Kopfzeile (vor Profil und
