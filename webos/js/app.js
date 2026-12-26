@@ -80,7 +80,7 @@
 
 var PANEL = "https://panel.smartys.tech";
 var FAV_CAT = "__fav__";   /* Sonderwert fuer den Favoriten-Eintrag */
-var APP_VERSION = "1.6.8";
+var APP_VERSION = "1.6.9";
 
 /* ---------------------------------------------------------------
  *  Demo-Modus (v1.5.18)
@@ -1740,9 +1740,21 @@ function jfVodLaden() {
                 rating_5based: it.CommunityRating ? (it.CommunityRating / 2) : 0
             };
         });
+        /* NICHT ersetzen — Jellyfin vorn, Line hinten (wie in der Tizen-Fassung
+           seit v1.5.188). Vorher ueberschrieb ein spaeterer Lauf die andere
+           Quelle, sodass am Ende nur noch Jellyfin uebrig blieb. */
+        function mischen(alt, neu, key) {
+            var da = {};
+            (neu || []).forEach(function (x) { da[String(x[key])] = true; });
+            var out = (neu || []).slice();
+            (alt || []).forEach(function (x) { if (!da[String(x[key])]) out.push(x); });
+            return out;
+        }
+        var lineFilme = (state.vodMovies || []).filter(function (m) { return !m.__jf; });
+        var lineCats = (state.vodCategories || []).filter(function (c) { return String(c.category_id).indexOf("jf-") !== 0; });
         if (filme.length) {
-            state.vodMovies = filme;
-            state.vodCategories = [{ category_id: "jf-filme", category_name: "Jellyfin" }];
+            state.vodMovies = mischen(lineFilme, filme, "stream_id");
+            state.vodCategories = [{ category_id: "jf-filme", category_name: "Jellyfin" }].concat(lineCats);
         }
         var lineSerien = lineSerienMerken();
         if (serien.length && lineSerien.length) {
@@ -1753,8 +1765,9 @@ function jfVodLaden() {
             });
         }
         if (serien.length) {
+            var lineSerCats = (state.seriesCategories || []).filter(function (c) { return String(c.category_id).indexOf("jf-") !== 0; });
             state.seriesShows = serien;
-            state.seriesCategories = [{ category_id: "jf-serien", category_name: "Jellyfin" }];
+            state.seriesCategories = [{ category_id: "jf-serien", category_name: "Jellyfin" }].concat(lineSerCats);
         }
         if (typeof tabsAnpassen === "function") tabsAnpassen();
         if (typeof renderMovies === "function" && state.currentView === "view-home") renderMovies();
@@ -3328,12 +3341,15 @@ function loadAll(hintergrund) {
 function loadVod() {
     var p = primaryProvider();
     return xtream(p, "get_vod_categories").then(function (cats) {
-        state.vodCategories = cats || [];
+        /* Jellyfin-Eintraege bleiben stehen, auch wenn die Line nachladet. */
+        var jfCats = (state.vodCategories || []).filter(function (c) { return String(c.category_id).indexOf("jf-") === 0; });
+        state.vodCategories = jfCats.concat(cats || []);
         var catNames = {};
         state.vodCategories.forEach(function (c) { catNames[c.category_id] = c.category_name; });
         return xtream(p, "get_vod_streams").then(function (movies) {
             (movies || []).forEach(function (m) { m.categoryName = catNames[m.category_id] || ""; });
-            state.vodMovies = movies || [];
+            var jfFilme = (state.vodMovies || []).filter(function (m) { return m.__jf; });
+            state.vodMovies = jfFilme.concat(movies || []);
             if (typeof tabsAnpassen === "function") setTimeout(tabsAnpassen, 0);
         });
     });
@@ -3341,12 +3357,14 @@ function loadVod() {
 function loadSeries() {
     var p = primaryProvider();
     return xtream(p, "get_series_categories").then(function (cats) {
-        state.seriesCategories = cats || [];
+        var jfCats = (state.seriesCategories || []).filter(function (c) { return String(c.category_id).indexOf("jf-") === 0; });
+        state.seriesCategories = jfCats.concat(cats || []);
         var catNames = {};
         state.seriesCategories.forEach(function (c) { catNames[c.category_id] = c.category_name; });
         return xtream(p, "get_series").then(function (shows) {
             (shows || []).forEach(function (s) { s.categoryName = catNames[s.category_id] || ""; });
-            state.seriesShows = shows || [];
+            var jfSerien = (state.seriesShows || []).filter(function (s) { return s.__jf; });
+            state.seriesShows = jfSerien.concat(shows || []);
         });
     });
 }

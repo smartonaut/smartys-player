@@ -1,6 +1,15 @@
 # Changelog — Smartys Player (webOS)
 
 
+## 1.6.9 (26.12.2026) — Jellyfin und Line zusammen, nicht statt
+
+- **Filme/Serien beider Quellen bleiben:** `jfVodLaden()` ersetzte die Listen durch
+  Jellyfin-Einträge; danach waren die Line-Filme und -Kategorien weg. Jetzt wird
+  gemischt wie in der Tizen-Fassung (Jellyfin vorn, Line hinten, nach Name/ID
+  entdoppelt) und `loadVod()`/`loadSeries()` lassen Jellyfin-Einträge und
+  -Kategorien stehen.
+
+
 ## 1.6.8 (26.12.2026) — Filme und Serien wieder da
 
 - **Jellyfin wird beim Öffnen der Reiter Filme/Serien geladen:** `jfVodLaden()` lief
