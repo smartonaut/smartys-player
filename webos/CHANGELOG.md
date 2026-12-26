@@ -1,6 +1,13 @@
 # Changelog — Smartys Player (webOS)
 
 
+## 1.6.10 (26.12.2026) — Line-Filme laden auch mit Jellyfin im Speicher
+
+- Der Lade-Schalter für Filme/Serien prüfte nur, ob die Liste überhaupt Einträge hat.
+  Standen schon Jellyfin-Filme drin, galt sie als voll und die Line wurde nie
+  geladen. Jetzt zählt, ob LINE-Einträge fehlen.
+
+
 ## 1.6.9 (26.12.2026) — Jellyfin und Line zusammen, nicht statt
 
 - **Filme/Serien beider Quellen bleiben:** `jfVodLaden()` ersetzte die Listen durch
