@@ -80,7 +80,7 @@
 
 var PANEL = "https://panel.smartys.tech";
 var FAV_CAT = "__fav__";   /* Sonderwert fuer den Favoriten-Eintrag */
-var APP_VERSION = "1.6.11";
+var APP_VERSION = "1.6.12";
 
 /* ---------------------------------------------------------------
  *  Demo-Modus (v1.5.18)
@@ -6144,7 +6144,10 @@ function activateTab(tab) {
        Die Bedingung "!state.vodMovies" war deshalb nie erfuellt und
        loadVod() wurde beim Tab-Wechsel NIE gerufen: Filme und Serien
        blieben auf dem Fernseher dauerhaft leer. Auf Laenge pruefen. */
-    if (tab === "movies" && (!state.vodMovies || state.vodMovies.length === 0) && !state.vodLoading) {
+    /* Ob die LINE-Filme schon da sind — Jellyfin allein zaehlt nicht, sonst
+       laedt die Line nie nach, sobald Jellyfin-Filme im Speicher stehen. */
+    var hatLineFilme = (state.vodMovies || []).some(function (m) { return !m.__jf; });
+    if (tab === "movies" && !hatLineFilme && !state.vodLoading) {
         state.vodLoading = true;
         document.getElementById("movies-count").textContent = "Filme werden geladen…";
         loadVod().then(function () {
@@ -6154,17 +6157,20 @@ function activateTab(tab) {
             state.vodLoading = false;
             document.getElementById("movies-count").textContent = "Fehler: " + e.message;
         });
+    } else if (tab === "movies") {
+        renderMovies();
     }
     if (tab === "watch") {
         /* Merken braucht unter Umstaenden die VOD-Daten (Poster-Feinsicht) */
-        if ((!state.vodMovies || state.vodMovies.length === 0) && !state.vodLoading) {
+        if (!hatLineFilme && !state.vodLoading) {
             state.vodLoading = true;
             loadVod().then(function () { state.vodLoading = false; if (state.tab === "watch") renderWatch(); })
                 .catch(function () { state.vodLoading = false; if (state.tab === "watch") renderWatch(); });
         }
         renderWatch();
     }
-    if (tab === "series" && (!state.seriesShows || state.seriesShows.length === 0) && !state.seriesLoading) {
+    var hatLineSerien = (state.seriesShows || []).some(function (s2) { return !s2.__jf; });
+    if (tab === "series" && !hatLineSerien && !state.seriesLoading) {
         state.seriesLoading = true;
         document.getElementById("series-count").textContent = "Serien werden geladen…";
         loadSeries().then(function () {
@@ -6175,6 +6181,8 @@ function activateTab(tab) {
             var el2 = document.getElementById("series-count");
             if (el2) el2.textContent = "Fehler: " + e.message;
         });
+    } else if (tab === "series") {
+        renderSeries();
     }
     if (tab === "epg") {
         if (state.xmltv) { renderEpg(); }

@@ -1,6 +1,15 @@
 # Changelog — Smartys Player (webOS)
 
 
+## 1.6.12 (26.12.2026) — Line laedt wieder neben Jellyfin (Fix zu 1.6.10/1.6.11)
+
+- **Ursache:** Die beiden Aenderungen aus 1.6.10/1.6.11 waren nur in der
+  Versionszeile im Paket — die Lade-Bedingung pruefte weiter nur auf „Liste
+  nicht leer“. Sobald Jellyfin-Filme/Serien drinstanden, galt sie als voll und
+  die Line wurde nie geladen. Jetzt zaehlt der Code, ob **Line**-Eintraege fehlen,
+  und zeichnet beim Reiterwechsel auch ohne Neuladen.
+
+
 ## 1.6.11 (26.12.2026) — Reiterwechsel zeichnet auch bei geladenen Daten
 
 - `activateTab()` rief `renderMovies()`/`renderSeries()` nur im Lade-Zweig. Waren
