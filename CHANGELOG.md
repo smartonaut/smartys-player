@@ -2,19 +2,53 @@
 
 Detaillierte Versionlog je Plattform in den Unterordnern.
 
-## Aktuelle Versionen (Stand 23.12.2026)
+## Aktuelle Versionen (Stand 26.12.2026)
 
 | Plattform | Version | Details |
 |-----------|---------|---------|
 | Linux Desktop (deb/rpm) | **2.4.3** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
 | Windows Desktop (.msi) | **2.4.2** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
-| LG webOS | **1.6.6** ausgeliefert (17.12.2026) | [webos/CHANGELOG.md](webos/CHANGELOG.md) |
-| Samsung Tizen | **1.5.209** | [tizen/CHANGELOG.md](tizen/CHANGELOG.md) |
+| LG webOS | **1.6.12** ausgeliefert (26.12.2026) | [webos/CHANGELOG.md](webos/CHANGELOG.md) |
+| Samsung Tizen | **1.5.215** ausgeliefert (26.12.2026) | [tizen/CHANGELOG.md](tizen/CHANGELOG.md) |
 | Android TV / FireTV | **0.8.58** (Build 77) | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
 | Enigma2 (Sat/Box, SF8008, VU+) | **0.5.45** | [enigma2/CHANGELOG.md](enigma2/CHANGELOG.md) |
 | iOS | private Beta | [ios/CHANGELOG.md](ios/CHANGELOG.md) |
 | Android Handy | **0.8.10** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
 | Fire TV Lite (alte Sticks) | **0.1.19** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
+
+## 26.12.2026 — webOS 1.6.12 und Tizen 1.5.215
+
+**webOS 1.6.7–1.6.12: Line und Jellyfin nebeneinander.** Die VOD-Ladewege
+schlugen sich gegenseitig tot: `jfVodLaden()` ersetzte die Listen durch
+Jellyfin-Eintraege (Line-Filme weg, 1.6.9), der Reiterwechsel zeichnete nur im
+Lade-Zweig (leeres Raster trotz Daten, 1.6.11), und die Ladebedingung pruefte
+„Liste nicht leer" statt „Line-Eintraege fehlen" — sobald Jellyfin-Filme
+drinstanden, wurde die Line nie geladen (1.6.10/1.6.12). Jetzt wird gemischt
+(Jellyfin vorn, Line hinten, nach Name/ID entdoppelt), der Reiterwechsel
+zeichnet immer, und die Line laedt, sobald Line-Eintraege fehlen. Dazu 1.6.8
+(Filme/Serien laden beim Oeffnen der Reiter) und 1.6.7 (Jellyfin-Anmeldung per
+QR direkt im Panel, LAN-Adresse auch ohne webOSTV.js). Neuer Ordner
+`webos/qrweb/` (Handy-Eingabeserver auf dem TV).
+
+**Tizen 1.5.210–1.5.215: Wiedergabe haerten, Telemetrie reparieren.**
+1.5.210 brachte den ersten VOD-Watchdog (Stillstand > 15 s -> Quelle neu
+laden, gemerkte Position, max. 3 Versuche) und Fortsetzen beim Klick in die
+Staffelliste; 1.5.211 drosselt die Resume-Schreibvorgaenge auf 15 s und raeumt
+den Speicher im Player auf; 1.5.213 meldet jeden Schritt der
+Wiedergabe-Kette sofort (`VOD-OK`/`VOD-SEEK`/`VOD-PLAY`) und heilt nur an
+Positionen, die nachweislich liefen; 1.5.214 ist Stufe 1 des
+Optimierungsplans (P0-1 bis P0-15: Listener-Abraeumen, kein Seek in MKVs ohne
+Laenge, EPG nie parallel zur Wiedergabe und nur einmal gleichzeitig,
+Live-Reconnect mit Backoff, wirksames „Cache leeren", abgesicherter Start);
+1.5.215 legt `tel`/`tel1`/`telNow` auf `window` — sie lagen im IIFE des Shims,
+jeder Aufruf aus der App lief stumm ins Leere, im Access-Log kamen nur
+`BOOT`/`key`-Zeilen an.
+
+**Ausgeliefert:** `player_webos` = `com.smartys.tech_1.6.12_all.ipk` (795.412 B,
+md5 cc648f47c240c232f722b6d253488e55) und `player_tizen` =
+`SmartysIPTV-tizen-1.5.215.wgt` (977.437 B, md5 c15f1efd453791e6a54fa996df3dcb15),
+beide per `curl -sL` gegen die Dateien auf dem Download-Server geprueft.
+Unveraendert: Android 0.8.58 (77), Desktop 2.4.3 / MSI 2.4.2, Enigma2 0.5.45.
 
 ## 23.12.2026 — Tizen 1.5.209: die beiden Linien zusammengefuehrt
 
