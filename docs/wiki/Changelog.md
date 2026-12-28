@@ -10,7 +10,7 @@ Historie steht in der [CHANGELOG.md des Repos](https://github.com/smartonaut/sma
 | Linux Desktop (deb/rpm) | **2.4.3** | [desktop/CHANGELOG.md](https://github.com/smartonaut/smartys-player/blob/main/desktop/CHANGELOG.md) |
 | Windows Desktop (.msi) | **2.4.2** | [desktop/CHANGELOG.md](https://github.com/smartonaut/smartys-player/blob/main/desktop/CHANGELOG.md) |
 | LG webOS | **1.6.12** | [webos/CHANGELOG.md](https://github.com/smartonaut/smartys-player/blob/main/webos/CHANGELOG.md) |
-| Samsung Tizen | **1.5.215** | [tizen/CHANGELOG.md](https://github.com/smartonaut/smartys-player/blob/main/tizen/CHANGELOG.md) |
+| Samsung Tizen | **1.5.216** | [tizen/CHANGELOG.md](https://github.com/smartonaut/smartys-player/blob/main/tizen/CHANGELOG.md) |
 | Android TV / FireTV | **0.8.58** (Build 77) | [firetv/CHANGELOG.md](https://github.com/smartonaut/smartys-player/blob/main/firetv/CHANGELOG.md) |
 | Enigma2 | **0.5.45** | [enigma2/CHANGELOG.md](https://github.com/smartonaut/smartys-player/blob/main/enigma2/CHANGELOG.md) |
 | iOS | private Beta | — |

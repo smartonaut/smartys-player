@@ -17,6 +17,4 @@ signature1.xml
 .project
 .tproject
 .sign/
-
-# Geraetetabelle (Seriennummern + Pairing-Passwoerter) — niemals oeffentlich
 js/geraet.js

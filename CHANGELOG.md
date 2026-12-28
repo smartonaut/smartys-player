@@ -2,19 +2,34 @@
 
 Detaillierte Versionlog je Plattform in den Unterordnern.
 
-## Aktuelle Versionen (Stand 26.12.2026)
+## Aktuelle Versionen (Stand 28.12.2026)
 
 | Plattform | Version | Details |
 |-----------|---------|---------|
 | Linux Desktop (deb/rpm) | **2.4.3** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
 | Windows Desktop (.msi) | **2.4.2** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
 | LG webOS | **1.6.12** ausgeliefert (26.12.2026) | [webos/CHANGELOG.md](webos/CHANGELOG.md) |
-| Samsung Tizen | **1.5.215** ausgeliefert (26.12.2026) | [tizen/CHANGELOG.md](tizen/CHANGELOG.md) |
+| Samsung Tizen | **1.5.216** ausgeliefert (28.12.2026) | [tizen/CHANGELOG.md](tizen/CHANGELOG.md) |
 | Android TV / FireTV | **0.8.58** (Build 77) | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
 | Enigma2 (Sat/Box, SF8008, VU+) | **0.5.45** | [enigma2/CHANGELOG.md](enigma2/CHANGELOG.md) |
 | iOS | private Beta | [ios/CHANGELOG.md](ios/CHANGELOG.md) |
 | Android Handy | **0.8.10** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
 | Fire TV Lite (alte Sticks) | **0.1.19** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
+
+## 28.12.2026 — Tizen 1.5.216
+
+**Tizen 1.5.216: Jellyfin-Bibliothek aktualisiert sich von selbst.** Die App
+bleibt auf dem Samsung-TV wochenlang offen,  lief aber nur beim
+App-Start (zusätzlich einmal bei komplett leerer Liste). Neuzugaenge in
+Jellyfin — ein abendlicher Film-Import reicht — tauchten deshalb nie im
+TV-Player auf, obwohl der Browser sie abspielte. Jetzt wird bei jedem Wechsel
+auf den Filme-/Serien-Tab nachgeladen, wenn der Plan älter als 5 Minuten ist
+( als TTL); jeder Ladevorgang meldet sich als  in der
+Telemetrie. Ausgeliefert:  (985371 B,
+md5 a0c49127ab786b6a350aad88de0f8f87), installiert auf UE43RU7179UXZ
+(192.168.1.128). Signatur-Hinweis: Das TV-Paar ist das smartys208-Profil
+(Jelly2Sams-Zertifikate) — ein  mit dem aktiven
+smartysm3uplayer-Profil lehnt der TV ab ("different certificate").
 
 ## 26.12.2026 — webOS 1.6.12 und Tizen 1.5.215
 
