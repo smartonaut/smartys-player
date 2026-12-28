@@ -11,12 +11,12 @@ Detaillierte Versionlog je Plattform in den Unterordnern.
 | LG webOS | **1.6.12** ausgeliefert (26.12.2026) | [webos/CHANGELOG.md](webos/CHANGELOG.md) |
 | Samsung Tizen | **1.5.216** ausgeliefert (28.12.2026) | [tizen/CHANGELOG.md](tizen/CHANGELOG.md) |
 | Android TV / FireTV | **0.8.58** (Build 77) | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
-| Enigma2 (Sat/Box, SF8008, VU+) | **0.5.45** | [enigma2/CHANGELOG.md](enigma2/CHANGELOG.md) |
+| Enigma2 (Sat/Box, SF8008, VU+) | **0.5.46** ausgeliefert (28.12.2026) | [enigma2/CHANGELOG.md](enigma2/CHANGELOG.md) |
 | iOS | private Beta | [ios/CHANGELOG.md](ios/CHANGELOG.md) |
 | Android Handy | **0.8.10** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
 | Fire TV Lite (alte Sticks) | **0.1.19** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
 
-## 28.12.2026 — Tizen 1.5.216
+## 28.12.2026 — Tizen 1.5.216 und Enigma2 0.5.46
 
 **Tizen 1.5.216: Jellyfin-Bibliothek aktualisiert sich von selbst.** Die App
 bleibt auf dem Samsung-TV wochenlang offen, `jfVodLaden()` lief aber nur beim
@@ -30,6 +30,20 @@ md5 a0c49127ab786b6a350aad88de0f8f87), installiert auf UE43RU7179UXZ
 (192.168.1.128). Signatur-Hinweis: Das TV-Paar ist das smartys208-Profil
 (Jelly2Sams-Zertifikate) — ein `tizen install` mit dem aktiven
 smartysm3uplayer-Profil lehnt der TV ab ("different certificate").
+
+**Enigma2 0.5.46: Serien-Folgen und Filme stuerzen nicht mehr ab.** Mit
+eingeschalteten „Sendern des Empfaengers“ endete der Klick auf eine
+Serien-Folge in einem Softwarefehler der Box; nach drei solchen Fehlern
+startet der Receiver von selbst neu. Die Adresse der Folge wird jetzt wieder
+über die Anbieter-Line aufgeloest — wie bei Sendern ohne eigenen Empfang
+auch. Dasselbe galt fuer die Film-Adresse: Filme aus der Line laufen wieder,
+auch wenn zusaetzlich die Sender des Empfaengers eingeschaltet sind.
+Ausgeliefert: `enigma2-plugin-extensions-smartysiptv_0.5.46_all.ipk`
+(747128 B, md5 4cf8966bd62f0ec830ce54e42cb3606a). Auf der Vu+ Duo4K
+(192.168.4.4) per `opkg install --force-reinstall` installiert und mit
+GUI-Neustart (`init 4; init 3`) geladen — `opkg list-installed` meldet
+0.5.46, Webif antwortet wieder. Registry `apps.json` stand noch auf 0.5.45
+bei Datei 0.5.46 und ist korrigiert.
 
 ## 26.12.2026 — webOS 1.6.12 und Tizen 1.5.215
 
