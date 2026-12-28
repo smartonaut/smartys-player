@@ -19,16 +19,16 @@ Detaillierte Versionlog je Plattform in den Unterordnern.
 ## 28.12.2026 — Tizen 1.5.216
 
 **Tizen 1.5.216: Jellyfin-Bibliothek aktualisiert sich von selbst.** Die App
-bleibt auf dem Samsung-TV wochenlang offen,  lief aber nur beim
+bleibt auf dem Samsung-TV wochenlang offen, `jfVodLaden()` lief aber nur beim
 App-Start (zusätzlich einmal bei komplett leerer Liste). Neuzugaenge in
 Jellyfin — ein abendlicher Film-Import reicht — tauchten deshalb nie im
 TV-Player auf, obwohl der Browser sie abspielte. Jetzt wird bei jedem Wechsel
 auf den Filme-/Serien-Tab nachgeladen, wenn der Plan älter als 5 Minuten ist
-( als TTL); jeder Ladevorgang meldet sich als  in der
-Telemetrie. Ausgeliefert:  (985371 B,
+(`state.jfZeit` als TTL); jeder Ladevorgang meldet sich als `JF-LADEN` in der
+Telemetrie. Ausgeliefert: `SmartysIPTV-tizen-1.5.216.wgt` (985371 B,
 md5 a0c49127ab786b6a350aad88de0f8f87), installiert auf UE43RU7179UXZ
 (192.168.1.128). Signatur-Hinweis: Das TV-Paar ist das smartys208-Profil
-(Jelly2Sams-Zertifikate) — ein  mit dem aktiven
+(Jelly2Sams-Zertifikate) — ein `tizen install` mit dem aktiven
 smartysm3uplayer-Profil lehnt der TV ab ("different certificate").
 
 ## 26.12.2026 — webOS 1.6.12 und Tizen 1.5.215
