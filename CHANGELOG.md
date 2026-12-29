@@ -2,19 +2,31 @@
 
 Detaillierte Versionlog je Plattform in den Unterordnern.
 
-## Aktuelle Versionen (Stand 28.12.2026)
+## Aktuelle Versionen (Stand 29.12.2026)
 
 | Plattform | Version | Details |
 |-----------|---------|---------|
 | Linux Desktop (deb/rpm) | **2.4.3** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
 | Windows Desktop (.msi) | **2.4.2** | [desktop/CHANGELOG.md](desktop/CHANGELOG.md) |
-| LG webOS | **1.6.12** ausgeliefert (26.12.2026) | [webos/CHANGELOG.md](webos/CHANGELOG.md) |
+| LG webOS | **1.6.13** ausgeliefert (29.12.2026) | [webos/CHANGELOG.md](webos/CHANGELOG.md) |
 | Samsung Tizen | **1.5.216** ausgeliefert (28.12.2026) | [tizen/CHANGELOG.md](tizen/CHANGELOG.md) |
 | Android TV / FireTV | **0.8.58** (Build 77) | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
 | Enigma2 (Sat/Box, SF8008, VU+) | **0.5.46** ausgeliefert (28.12.2026) | [enigma2/CHANGELOG.md](enigma2/CHANGELOG.md) |
 | iOS | private Beta | [ios/CHANGELOG.md](ios/CHANGELOG.md) |
 | Android Handy | **0.8.10** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
 | Fire TV Lite (alte Sticks) | **0.1.19** | [firetv/CHANGELOG.md](firetv/CHANGELOG.md) |
+
+## 29.12.2026 — webOS 1.6.13
+
+**webOS 1.6.13: Pairing mit dem Steuerkreuz erreichbar.** Die Ansichten
+`view-pairing` und `view-unlock` hatten keine eigene Fokus-Gruppe — Hoch/Runter
+suchte in den (ausgeblendeten) Home-Gruppen und passierte nichts; „Prüfen —
+Playlist laden" war nur mit der Magic-Remote-Maus erreichbar. Neu sind die
+Fokus-Gruppen `pairing` (beide Knöpfe) und `unlock` (Passwortfeld,
+Entschlüsseln, Zurück); beim Öffnen der Ansicht springt der Fokus auf den
+ersten Knopf, Hoch/Runter und Links/Rechts laufen durch die Knöpfe.
+Ausgeliefert: `com.smartys.tech_1.6.13_all.ipk` (806190 B,
+md5 c93f7793ee712f0901e83af5d7f9c539).
 
 ## 28.12.2026 — Tizen 1.5.216 und Enigma2 0.5.46
 
